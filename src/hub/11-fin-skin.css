@@ -1,0 +1,257 @@
+/* ===== ELEV FINANCE — acabamento no design system do ELEV HUB =====
+   Todas as cores, raios, fontes e espaçamentos vêm dos tokens globais do HUB (Configurações › Aparência). */
+.fin{
+  --p:var(--accent); --p-soft:var(--acc-soft); --p-soft2:var(--acc-soft2); --p-strong:var(--acc-ink);
+  --card:var(--sub); --card2:var(--sub2); --line2:var(--line);
+  --text:var(--ink); --text2:var(--ink2);
+  --pos:var(--acc-ink); --pos-soft:var(--acc-soft); --neg:var(--danger); --neg-soft:var(--danger-soft);
+  --muted-bar:var(--faint); --r:var(--radius); --r-sm:var(--rs); --surface:var(--glass-solid);
+  font-family:var(--font); font-size:var(--fs); color:var(--ink);
+}
+[data-density=compact] .fin{font-size:calc(var(--fs) - 1px)}
+.fin h2{font-size:18px;letter-spacing:-.02em}
+.fin h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.fin h4{text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:var(--ink)}
+.fin svg{flex:none}
+.fin .grip{opacity:1}
+.fin .cal-side{position:static;order:0}
+
+/* ---------- Cabeçalho e navegação interna ---------- */
+.fin-app{display:flex;flex-direction:column;min-width:0}
+.fin-head{margin-bottom:14px}
+.fin-head .kicker svg{width:15px;height:15px}
+.fin-acts{align-items:center}
+.fin-tools{display:flex;align-items:center;gap:4px}
+.fin .month-picker{background:var(--sub);border:1px solid var(--line);border-radius:12px;padding:3px;height:38px}
+.fin .month-label{height:30px;border-radius:9px;font-weight:700;text-transform:capitalize}
+.fin .month-label:hover{background:var(--sub2)}
+.fin .popover,.fin .sort-pop{background:var(--glass-solid);border:1px solid var(--card-bd2);border-radius:18px;box-shadow:var(--shadow-lg);animation:f-fade .18s ease}
+.fin .popover{animation:f-pop .18s ease}
+.fin .months-grid button{background:var(--sub);border-color:var(--line);border-radius:10px;color:var(--ink2)}
+.fin .months-grid button:hover{border-color:var(--card-bd2);color:var(--ink)}
+.fin .months-grid button.cur{border-color:var(--acc-soft2);color:var(--acc-ink)}
+.fin .months-grid button.on{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.fin .save-chip{height:32px;background:var(--sub);border-color:var(--line);color:var(--muted)}
+.fin .save-chip.t-ok{color:var(--acc-ink)}
+.fin-nav{display:flex;gap:4px;padding:4px;margin:0 0 var(--gap);border-radius:15px;background:var(--sub);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}
+.fin-nav::-webkit-scrollbar{display:none}
+.fin-nav a{display:flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:11px;color:var(--muted);text-decoration:none;font-weight:650;font-size:13px;white-space:nowrap;flex-shrink:0;transition:background .18s,color .18s}
+.fin-nav a svg{width:15px;height:15px}
+.fin-nav a:hover{color:var(--ink)}
+.fin-nav a.on{background:var(--sub2);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.fin-nav a.on svg{color:var(--accent)}
+.fin .fin-nav.nav-editing{width:auto;flex-wrap:wrap;overflow:visible}
+.fin .nav-edit-item{background:var(--sub2);border-color:var(--acc-soft2)}
+.fin-main{display:block;min-width:0;animation:enter .35s cubic-bezier(.2,.8,.2,1)}
+.fin-foot{text-align:center;margin:26px 0 0}
+.fin .info-bar,.fin .demo-bar{border-radius:14px;font-size:13px}
+.fin .info-bar{background:var(--info-soft);color:var(--ink2)}
+.fin .demo-bar{background:var(--warn-soft);color:var(--ink)}
+.fin .loading{color:var(--muted)}
+
+/* ---------- Botões (mesmo padrão dos botões do HUB) ---------- */
+.fin .btn{height:38px;padding:0 15px;gap:7px;border-radius:12px;border:1px solid var(--field-bd);background:var(--sub);color:var(--ink);font-weight:650;font-size:13.5px}
+.fin .btn svg{width:16px;height:16px;font-size:16px}
+.fin .btn:hover{background:var(--sub2);border-color:var(--card-bd2)}
+.fin .btn-primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));border-color:transparent;color:var(--on-accent);box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 70%,transparent),0 1px 0 rgba(255,255,255,.4) inset}
+.fin .btn-primary:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));border-color:transparent;filter:brightness(1.06);box-shadow:0 10px 28px -8px color-mix(in srgb,var(--accent) 85%,transparent)}
+.fin .btn-ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+.fin .btn-ghost:hover{background:var(--sub2);border-color:transparent;color:var(--ink)}
+.fin .btn-soft{background:var(--acc-soft);border-color:transparent;color:var(--acc-ink)}
+.fin .btn-soft:hover{background:var(--acc-soft2);border-color:transparent}
+.fin .btn-danger{background:var(--danger);border-color:transparent;color:#fff}
+.fin .btn-danger:hover{background:color-mix(in srgb,var(--danger) 85%,#000);border-color:transparent}
+.fin .btn-sm{height:32px;padding:0 11px;font-size:12.5px;border-radius:10px}
+.fin .btn-xs{height:28px;padding:0 9px;font-size:12px;border-radius:9px;gap:5px}
+.fin .btn-xs svg{width:14px;height:14px}
+.fin .btn-icon{width:38px;padding:0}
+.fin .btn-sm.btn-icon{width:32px}.fin .btn-xs.btn-icon{width:28px;padding:0}
+.fin .btn:disabled{opacity:.45}
+.fin .btn-active{background:var(--acc-soft)!important;color:var(--acc-ink)!important;border-color:var(--acc-soft2)!important}
+.fin .link{color:var(--acc-ink);font-weight:700}
+.fin .fab{background:var(--accent);color:var(--on-accent);border-radius:18px;box-shadow:0 12px 28px -8px color-mix(in srgb,var(--accent) 70%,transparent)}
+
+/* ---------- Segmentos ---------- */
+.fin .seg{background:var(--sub);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.fin .seg button{height:30px;padding:0 12px;border-radius:9px;font-weight:650;font-size:12.5px;color:var(--muted)}
+.fin .seg button:hover{color:var(--ink)}
+.fin .seg button.on,[data-theme="dark"] .fin .seg button.on{background:var(--sub2);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.12)}
+.fin .seg-sm button{height:26px;padding:0 9px}
+.fin .seg .count{background:var(--sub2);color:var(--ink2)}
+.fin .seg button.on .count{background:var(--acc-soft);color:var(--acc-ink)}
+
+/* ---------- Cards de vidro e bento grid ---------- */
+.fin .panel,.fin .kpi,.fin .cal-total,.fin .stat-chip,.fin .goal-card,.fin .edit-bar,.fin .cal-monthbar,.fin .block-tools,.fin .welcome{
+  background:var(--glass);border:1px solid var(--card-bd);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+[data-cards=solid] .fin .panel,[data-cards=solid] .fin .kpi,[data-cards=solid] .fin .cal-total,[data-cards=solid] .fin .stat-chip,[data-cards=solid] .fin .goal-card,[data-cards=solid] .fin .edit-bar,[data-cards=solid] .fin .cal-monthbar,[data-cards=solid] .fin .block-tools{background:var(--glass-solid);backdrop-filter:none}
+.fin .panel{padding:var(--pad)}
+.fin .panel-head{margin-bottom:14px;gap:9px}
+.fin .panel-head h3{font-size:15px}
+.fin .panel-icon{width:30px;height:30px;border-radius:10px;background:var(--acc-soft);color:var(--accent);font-size:15px}
+.fin .page{gap:var(--gap)}
+.fin .grid-dash{gap:var(--gap)}
+.fin .kpi::before,.fin .cal-total::before{display:none}
+.fin .kpi{padding:var(--pad);gap:10px}
+.fin .kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow),0 18px 34px -20px color-mix(in srgb,var(--accent) 45%,transparent)}
+.fin .kpi-icon,.fin .ct-icon{border-radius:11px}
+.fin .kpi-label{color:var(--muted);font-weight:650;font-size:12.5px}
+.fin .kpi-value{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fin .kpi-foot{border-top-color:var(--line)}
+/* destaque: saldo em conta no cartão esmeralda (como o cronômetro do Início) */
+.fin .kpi.kpi-p,.fin .cal-total.t-bal{background:var(--feature);border-color:rgba(255,255,255,.12);color:#EEF7F2}
+.fin .kpi.kpi-p .kpi-label,.fin .kpi.kpi-p .muted,.fin .kpi.kpi-p .sub,.fin .cal-total.t-bal .ct-top,.fin .cal-total.t-bal .ct-sub{color:rgba(230,245,238,.68)}
+.fin .kpi.kpi-p .sub strong,.fin .kpi.kpi-p .kpi-value,.fin .cal-total.t-bal strong,.fin .cal-total.t-bal .ct-sub b{color:#fff}
+.fin .kpi.kpi-p .sub strong.neg{color:#FFB4AB}
+.fin .kpi.kpi-p .kpi-icon,.fin .cal-total.t-bal .ct-icon{background:rgba(255,255,255,.12);color:#fff}
+.fin .kpi.kpi-p .kpi-foot{border-top-color:rgba(255,255,255,.14)}
+.fin .kpi.kpi-p .progress{background:rgba(255,255,255,.14)}
+.fin .kpi-pos .kpi-icon,.fin .cal-total.t-in .ct-icon,.fin .cal-total.t-pos .ct-icon{background:var(--acc-soft);color:var(--accent)}
+.fin .kpi-neg .kpi-icon,.fin .cal-total.t-out .ct-icon,.fin .cal-total.t-neg .ct-icon{background:var(--danger-soft);color:var(--danger)}
+.fin .progress{height:6px;background:var(--sub2)}
+.fin .progress>div{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,var(--deep)),var(--accent))}
+.fin .progress-danger>div{background:linear-gradient(90deg,color-mix(in srgb,var(--danger) 60%,#000),var(--danger))}
+.fin .progress-warn>div{background:var(--warn)}
+.fin .alert{background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);border-radius:14px}
+.fin .stat-chip{border-radius:14px;padding:12px 16px}
+.fin .stat-chip strong{font-variant-numeric:tabular-nums}
+.fin button.stat-chip:hover{border-color:var(--card-bd2)}
+.fin .stat-chip.on{border-color:var(--acc-soft2);background:var(--acc-soft)}
+.fin .goal-card{padding:16px}
+.fin .goal-card:hover{transform:translateY(-2px)}
+.fin .chip{height:auto;min-height:26px;background:var(--sub);border-color:var(--line);color:var(--ink2)}
+.fin .kv{background:var(--sub);border:1px solid var(--line);border-radius:12px;justify-content:flex-start}
+.fin .details .kv{border-bottom:1px solid var(--line)}
+.fin .plan-kv .kv,.fin .details .kv{border-bottom:1px solid var(--line)}
+.fin .kv:last-child{border-bottom:1px solid var(--line)}
+.fin .note{border-radius:12px;background:var(--info-soft);color:var(--ink2)}
+.fin .note.soft{background:var(--sub)}
+.fin .note.warn{background:var(--warn-soft)}
+.fin .empty{border:1px dashed var(--card-bd2);border-radius:var(--rs);color:var(--muted)}
+.fin .empty strong{color:var(--ink)}
+.fin .empty-icon{background:var(--sub2);color:var(--ink2);border-radius:13px}
+
+/* ---------- Gráficos ---------- */
+.fin .chart .grid,[data-theme="dark"] .fin .chart .grid{stroke:var(--line)}
+.fin .chart .axis0{stroke:var(--card-bd2)}
+.fin .chart .tick{fill:var(--muted)}
+.fin .chart-tip{background:var(--glass-solid);color:var(--ink);border:1px solid var(--card-bd2);border-radius:12px;box-shadow:var(--shadow-lg)}
+.fin .donut-v{fill:var(--ink)}
+.fin .donut-legend li.on{background:var(--sub2)}
+.fin .hbars-track,[data-theme="dark"] .fin .hbars-track{background:var(--sub2);height:8px}
+.fin .flow-bal div{background:var(--sub);border:1px solid var(--line)}
+.fin .chart-empty{border-color:var(--card-bd2)}
+
+/* ---------- Listas, tabelas e status ---------- */
+.fin .table th{background:transparent;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--muted);border-bottom-color:var(--line)}
+.fin .table td{border-bottom-color:var(--line)}
+.fin .table tbody tr:hover{background:var(--sub)}
+.fin .import-table thead th{background:var(--glass-solid)}
+.fin .import-table{border-color:var(--line)}
+.fin .ticon{border-radius:10px}
+.fin .ticon.pos{background:var(--acc-soft);color:var(--accent)}
+.fin .amount.pos{color:var(--acc-ink)}
+.fin .badge{height:22px;padding:0 9px;border-radius:7px;font-size:11.5px;font-weight:700}
+.fin .badge-ok{background:var(--acc-soft);color:var(--acc-ink)}
+.fin .badge-danger{background:var(--danger-soft);color:var(--danger)}
+.fin .badge-warn{background:var(--warn-soft);color:var(--warn)}
+.fin .badge-info{background:var(--info-soft);color:var(--info)}
+.fin .badge-muted{background:var(--sub2);color:var(--ink2);border:0}
+.fin .ptag{background:var(--sub2);color:var(--ink2);border-radius:7px}
+.fin .ptag-elev,[data-theme="dark"] .fin .ptag-elev{background:var(--acc-soft);color:var(--acc-ink)}
+.fin .mini-tag{background:var(--sub2);border-color:var(--line)}
+.fin .upcoming li,.fin .inv-row,.fin .day-list li,.fin .invoice-chip{border-color:var(--line);border-radius:14px;background:transparent}
+.fin .upcoming li:hover,.fin .inv-row:hover,.fin .mini-list li:hover,.fin .sort-opt:hover{background:var(--sub)}
+.fin .upcoming li.overdue{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 30%,transparent)}
+.fin .up-date{background:var(--sub2);border-radius:11px}
+.fin .up-date strong{color:var(--ink)}
+.fin .invoice-chip{background:var(--sub)}
+.fin .inst-list li:nth-child(odd){background:var(--sub)}
+.fin .inst-list li.overdue{background:var(--danger-soft)}
+.fin .inst-n{background:var(--sub2);border-radius:8px}
+.fin .inst-list li.paid .inst-n{background:var(--acc-soft);color:var(--acc-ink)}
+.fin .filters{background:var(--glass);border:1px solid var(--card-bd);border-radius:var(--radius);backdrop-filter:blur(16px)}
+.fin .filters .search{background:var(--field);border-color:var(--field-bd);border-radius:11px}
+.fin .filters .search input{background:transparent;border:0}
+.fin .k-income{background:var(--accent)}.fin .k-fixed{background:var(--info)}.fin .k-inst{background:#C4A6FF}.fin .k-overdue{background:var(--danger)}.fin .k-paid{background:var(--faint)}.fin .k-other{background:var(--warn)}.fin .k-card{background:var(--orange)}
+
+/* ---------- Calendário financeiro ---------- */
+.fin .cal-cell{background:transparent;border-color:var(--line);border-radius:12px}
+.fin .cal-cell.has{background:var(--sub)}
+.fin .cal-cell:not(.empty):hover{border-color:var(--card-bd2)}
+.fin .cal-cell.sel{border-color:var(--acc-soft2);box-shadow:0 0 0 3px var(--acc-soft)}
+.fin .cal-cell.today .cal-day{background:var(--accent);color:var(--on-accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+.fin .cal-day{border-radius:9px}
+.fin .day-sum div{background:var(--sub);border:1px solid var(--line)}
+.fin .cal-monthbar select,.fin .month-select select{background:transparent;border:0}
+.fin .month-select{background:var(--sub);border-color:var(--line);border-radius:12px}
+.fin .month-select button:hover{background:var(--sub2);color:var(--ink)}
+
+/* ---------- Formulários ---------- */
+.fin input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),.fin select,.fin textarea{background:var(--field);border:1px solid var(--field-bd);border-radius:11px;color:var(--ink);font:500 14px var(--font);padding:9px 12px;min-height:40px}
+.fin textarea{min-height:80px;line-height:1.5}
+.fin select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.fin select option{background:var(--glass-solid);color:var(--ink)}
+.fin input:focus,.fin select:focus,.fin textarea:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 4px var(--acc-soft)}
+.fin input::placeholder,.fin textarea::placeholder{color:var(--faint)}
+.fin input[type=checkbox],.fin input[type=radio]{accent-color:var(--accent);width:18px;height:18px}
+.fin .field-label{color:var(--ink2);font-weight:650}
+.fin .money{background:var(--field);border-color:var(--field-bd);border-radius:11px;min-height:40px}
+.fin .money input{background:transparent!important;border:0!important;min-height:38px}
+.fin .money:focus-within{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 4px var(--acc-soft)}
+.fin .toggle-ui{background:var(--sub2);border:1px solid var(--field-bd)}
+.fin .toggle input:checked+.toggle-ui{background:var(--accent)}
+.fin .toggle input:checked+.toggle-ui::after{background:var(--on-accent)}
+.fin .choice{background:var(--sub);border-color:var(--line);border-radius:16px}
+.fin .choice:hover{border-color:var(--card-bd2);background:var(--sub2)}
+.fin .choice-icon{border-radius:12px;background:var(--acc-soft);color:var(--accent)}
+.fin .tone-pos .choice-icon{background:var(--acc-soft);color:var(--accent)}
+.fin .tone-muted .choice-icon{background:var(--sub2)}
+.fin .sort-radio{border-color:var(--card-bd2)}
+.fin .sort-opt.on{background:var(--acc-soft)}
+.fin .sort-opt.on .sort-radio{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fin .sort-dir{background:var(--sub);border-color:var(--line)}
+.fin .bt-group{background:var(--sub);border-color:var(--line)}
+.fin .bt-group button.on{background:var(--accent);color:var(--on-accent)}
+.fin .bt-group button:hover:not(:disabled){background:var(--acc-soft);color:var(--acc-ink)}
+.fin .edit-bar{border-color:var(--acc-soft2)}
+.fin .edit-bar-icon{background:var(--acc-soft);color:var(--accent)}
+.fin .editing-grid .block.editing{outline-color:var(--acc-soft2)}
+.fin .storage-box{background:var(--sub);border-color:var(--line);border-radius:14px}
+.fin .storage-box.cloud{border-color:var(--acc-soft2)}
+.fin .storage-icon{background:var(--acc-soft);color:var(--accent);border-radius:11px}
+.fin .import-box{border-radius:14px;border-color:var(--acc-soft2);background:var(--acc-soft)}
+.fin .acc-list li{background:var(--sub);border-color:var(--line)}
+.fin .acc-form{border-color:var(--acc-soft2)}
+
+/* ---------- Janelas de edição (mesmo acabamento das janelas do HUB) ---------- */
+.fin .overlay{background:rgba(2,6,4,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:100;animation:fadein .2s ease}
+[data-theme=light] .fin .overlay{background:rgba(20,40,30,.28)}
+.fin .modal{width:100%;background:var(--glass-solid);border:1px solid var(--card-bd2);border-radius:24px;box-shadow:var(--shadow-lg);animation:pop .26s cubic-bezier(.2,.9,.3,1.2);overflow:hidden}
+.fin .modal-head{position:relative;padding:20px 22px 8px}
+.fin .modal-head h3{font-size:18px;letter-spacing:-.02em}
+.fin .modal-icon{width:40px;height:40px;border-radius:13px;background:var(--acc-soft);color:var(--accent)}
+.fin .modal-body{position:relative;padding:10px 22px 20px}
+.fin .modal-foot{background:var(--sub);border-top-color:var(--line);border-radius:0;padding:14px 22px}
+.fin .settings-nav button{border-radius:12px;color:var(--muted)}
+.fin .settings-nav button:hover{background:var(--sub);color:var(--ink)}
+.fin .settings-nav button.on{background:var(--sub2);color:var(--ink)}
+.fin .settings-nav button.on svg{color:var(--accent)}
+.fin .settings-body section{border-bottom-color:var(--line)}
+.fin .toast{background:var(--glass-solid);color:var(--ink);border:1px solid var(--card-bd2);border-radius:14px;font-weight:600}
+.fin .toast svg{color:var(--accent)}
+.fin .toast .link{color:var(--acc-ink)}
+.fin .toast-err{background:var(--danger);color:#fff;border-color:transparent}
+.fin .toast-err svg{color:#fff}
+@media (max-width:900px){
+  .fin-acts{width:100%}
+  .fin-acts .seg{flex:1}
+  .fin-acts .seg button{flex:1;justify-content:center}
+  .fin-tools{width:100%;justify-content:flex-end}
+  .fin-tools .new-btn{display:none}
+}
+@media (max-width:640px){
+  .fin .month-picker{width:100%}
+  .fin .month-picker .month-label{flex:1}
+  .fin .modal{border-radius:22px 22px 0 0}
+}
+.fin .cal-grid.head div{text-transform:capitalize;letter-spacing:0}

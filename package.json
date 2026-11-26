@@ -1,0 +1,21 @@
+{
+  "name": "meuhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ELEV HUB — central de gestão da agência ELEV (com o ELEV FINANCE integrado)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsx src/finance/test/engine.test.ts && tsx src/finance/test/importer.test.ts"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3"
+  }
+}

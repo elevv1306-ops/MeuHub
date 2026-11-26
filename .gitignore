@@ -1,0 +1,5 @@
+node_modules/
+.app-check.js
+*.log
+# Nunca versionar backups com dados financeiros reais
+*backup*.json
