@@ -112,14 +112,50 @@ function Header() {
   );
 }
 
+/** Grupos do menu: as telas continuam as mesmas (mesmos endereços #fin-…); o menu só as agrupa.
+ *  A ordem, os nomes e as telas ocultas salvos em Editar layout continuam valendo. Nada é gravado aqui. */
+const NAV_GROUPS: { id: string; label: string | null; icon: React.ReactNode; members: { id: Route; sub?: string }[] }[] = [
+  { id: "lanc", label: null, icon: <LuListOrdered />, members: [{ id: "lancamentos", sub: "Todos" }, { id: "entradas" }, { id: "saidas" }] },
+  { id: "contas", label: "Contas", icon: <LuRepeat />, members: [{ id: "fixas" }, { id: "parcelamentos" }, { id: "cartoes" }] },
+];
+const groupOf = (id: string) => NAV_GROUPS.find((g) => g.members.some((m) => m.id === id));
+
 function Nav({ route }: { route: Route }) {
   const { data, editLayout } = useApp();
   if (editLayout) return <NavEditor routes={ROUTES} />;
-  const list = resolveNav(ROUTES, data.settings.layout).filter((r) => !r.hidden || r.id === route);
+  const all = resolveNav(ROUTES, data.settings.layout);
+  const visible = (id: string) => { const r = all.find((x) => x.id === id); return !!r && (!r.hidden || r.id === route); };
+  const items: { key: string; href: string; label: string; icon: React.ReactNode; on: boolean }[] = [];
+  const done = new Set<string>();
+  for (const r of all) {
+    const g = groupOf(r.id);
+    if (!g) { if (visible(r.id)) items.push({ key: r.id, href: finHref(r.id), label: r.label, icon: r.icon, on: route === r.id }); continue; }
+    if (done.has(g.id)) continue;
+    done.add(g.id);
+    const members = g.members.filter((m) => visible(m.id));
+    if (!members.length) continue;
+    const label = g.label ?? (all.find((x) => x.id === g.members[0].id)?.label || "Lançamentos");
+    items.push({ key: g.id, href: finHref(members[0].id), label, icon: g.icon, on: members.some((m) => m.id === route) });
+  }
   return (
     <nav className="fin-nav" aria-label="Seções do Financeiro">
-      {list.map((r) => <a key={r.id} href={finHref(r.id)} className={cls(route === r.id && "on")}>{r.icon}<span>{r.label}</span></a>)}
+      {items.map((it) => <a key={it.key} href={it.href} className={cls(it.on && "on")}>{it.icon}<span>{it.label}</span></a>)}
     </nav>
+  );
+}
+
+/** Escolha secundária dentro de um grupo (ex.: Todos · Entradas · Saídas). */
+function SubNav({ route }: { route: Route }) {
+  const { data, editLayout } = useApp();
+  const g = groupOf(route);
+  if (editLayout || !g) return null;
+  const all = resolveNav(ROUTES, data.settings.layout);
+  const members = g.members.map((m) => ({ ...m, r: all.find((x) => x.id === m.id)! })).filter((m) => m.r && (!m.r.hidden || m.id === route));
+  if (members.length < 2) return null;
+  return (
+    <div className="fin-subnav seg" role="tablist" aria-label="Visualização">
+      {members.map((m) => <a key={m.id} role="tab" aria-selected={route === m.id} href={finHref(m.id)} className={cls(route === m.id && "on")}>{m.r.icon}<span>{m.sub || m.r.label}</span></a>)}
+    </div>
   );
 }
 
@@ -147,6 +183,7 @@ function Shell() {
     <div className="fin-app">
       <Header />
       <Nav route={route} />
+      <SubNav route={route} />
       <EditLayoutBar onDashboard={route === "dashboard"} />
       {demo && <div className="demo-bar"><LuFlaskConical /> Modo demonstração: dados de exemplo, isolados e não salvos. <button className="link" onClick={() => setDemo(false)}>Sair</button></div>}
       {status.mode === "local" && !demo && <div className="info-bar"><LuHardDrive /> <span className="grow">Salvando apenas neste navegador. Abra o ELEV HUB pelo claude.ai com a sua conta para sincronizar entre computador e celular.</span> <button className="link" onClick={() => open({ kind: "settings", tab: "dados" })}>Detalhes</button></div>}
