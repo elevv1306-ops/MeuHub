@@ -27,7 +27,7 @@ const isBilledHub=c=>c&&!c.free&&c.status==='ativo'&&c.fee>0;
 /** Ocorrências financeiras do cliente (receitas ligadas + lançamentos com a mesma origem). */
 function finItemsOfClient(c,a,b){const F=FIN();if(!F||!c)return[];const r=finRecFor(c);const n=normName(c.name);
   return F.items(b).filter(it=>it.date>=a&&it.date<=b&&it.type==='income'&&((r&&it.source==='rec'&&it.refId===r.id)||(it.source!=='rec'&&normName(it.origin)===n))).sort((x,y)=>y.date.localeCompare(x.date))}
-/** Custos da agência no mês (R$): valor informado em Configurações ou, sem ele, despesas do perfil ELEV no Financeiro. */
+/** Custos da agência no mês (R$): valor informado em Configurações ou, sem ele, despesas do perfil Criô no Financeiro. */
 function agencyCosts(mk){const f=S.settings.costs.fixed;if(f!=null)return{v:f,src:'config'};const F=FIN();if(!F)return{v:null,src:'none'};
   const m=F.monthMetrics('elev',mk);return{v:cents(m.expenseTotal),src:'fin'}}
 /** Itens do Financeiro para calendário/alertas: receitas, despesas a pagar (fora do cartão) e faturas. */

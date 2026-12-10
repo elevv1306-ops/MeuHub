@@ -6,9 +6,9 @@ import { Modal, Field, MoneyInput, Button, Segmented, Select, KV, Progress, Stat
 import { parseBRL, centsToInput, formatBRL, formatPct } from "../core/money";
 import { type AppData, type Item, type Profile, type Tx, type Recurring, type InstallmentPlan, type Goal, type Card, uid, nowStamp, PROFILE_LABEL } from "../core/types";
 import { isValidISO, monthOf, todayISO, formatDateBR, monthLabel, addMonths, dateInMonth, addDays, monthShort } from "../core/dates";
-import { CREDIT, invoiceMonthFor, firstDueFrom, valueAt, installmentDueDate, goalProgress } from "../core/engine";
+import { CREDIT, invoiceMonthFor, firstDueFrom, valueAt, installmentDueDate, goalProgress, dueDayAt } from "../core/engine";
 
-const profileOpts = [{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "ELEV" }];
+const profileOpts = [{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "Criô" }];
 
 function useDefaultProfile(): Profile { const { view } = useApp(); return view === "geral" ? "pessoal" : view; }
 
@@ -40,7 +40,7 @@ export function NewChooser() {
     { icon: <LuLayers />, t: "Nova despesa parcelada", d: "Compra ou dívida em parcelas", m: { kind: "installment" }, tone: "warn" },
     { icon: <LuRepeat />, t: "Nova conta recorrente", d: "Aluguel, internet, assinaturas…", m: { kind: "recurring" }, tone: "info" },
     { icon: <LuTarget />, t: "Nova meta financeira", d: "Reserva ou meta de resultado do mês", m: { kind: "goal" }, tone: "p" },
-    { icon: <LuArrowLeftRight />, t: "Transferência entre perfis", d: "Pessoal ↔ ELEV, sem virar receita", m: { kind: "tx", txType: "transfer" }, tone: "muted" },
+    { icon: <LuArrowLeftRight />, t: "Transferência entre perfis", d: "Pessoal ↔ Criô, sem virar receita", m: { kind: "tx", txType: "transfer" }, tone: "muted" },
     { icon: <LuFileUp />, t: "Importar extrato do banco", d: "Mercado Pago e outras contas vinculadas", m: { kind: "import" }, tone: "info" },
   ];
   return (
@@ -211,6 +211,9 @@ export function RecurringForm({ id, recKind }: { id?: string; recKind?: "income"
       occurrences[m0] = { status: "paid", paidDate: today, amountCents: cents! };
     }
     const rec: Recurring = {
+      ...(r || {}),
+      // histórico de vencimento por vigência (criado pelos Clientes): o formulário edita o dia da vigência atual
+      ...(r?.dueDays?.length ? { dueDays: r.dueDays.map((e, i, a) => (i === a.length - 1 ? { ...e, day } : e)) } : {}),
       id: r?.id || uid("rec"), kind: f.kind, description: f.description.trim(), category: f.category, method: f.method,
       cardId: f.method === CREDIT ? f.cardId || null : null, profile: f.profile, notes: f.notes, dueDay: day,
       startDate: f.startDate, endDate: f.endDate || null, values, occurrences, fixed: f.fixed,
@@ -252,7 +255,7 @@ export function OccurrenceForm({ recId, month: mk }: { recId: string; month: str
   const { data, close, update, open } = useApp();
   const r = data.recurring[recId];
   const occ = r?.occurrences[mk] || {};
-  const natural = r ? dateInMonth(mk, r.dueDay) : "";
+  const natural = r ? dateInMonth(mk, dueDayAt(r, mk)) : "";
   const [amount, setAmount] = useState(r ? centsToInput(occ.amountCents ?? valueAt(r, mk)) : "");
   const [due, setDue] = useState(occ.dueDate || natural);
   const [notes, setNotes] = useState(occ.notes || "");

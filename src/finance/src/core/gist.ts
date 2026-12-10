@@ -45,7 +45,7 @@ async function gh(token: string, path: string, init: RequestInit = {}): Promise<
 export async function gistRead(cfg: GistCfg): Promise<{ content: string; updatedAt: string }> {
   const g = await gh(cfg.token, `/gists/${cfg.gistId}`);
   const f = g?.files?.[GIST_FILE];
-  if (!f) throw new GistError("O Gist não contém o arquivo de dados do ELEV FINANCE.", 404);
+  if (!f) throw new GistError("O Gist não contém o arquivo de dados do Financeiro.", 404);
   let content: string = f.content ?? "";
   if (f.truncated && f.raw_url) {
     const r = await fetch(f.raw_url, { cache: "no-store" });

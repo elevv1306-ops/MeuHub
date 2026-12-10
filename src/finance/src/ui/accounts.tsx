@@ -63,7 +63,7 @@ function AccountForm({ acc, onSave, onCancel }: { acc: BankAccount; onSave: (a: 
       <div className="grid2">
         <Field label="Banco / instituição"><Select value={f.institution} onChange={(v) => setF({ ...f, institution: v, name: !f.name || INSTITUTIONS.includes(f.name) ? (v === "Outro" ? "" : v) : f.name })} options={INSTITUTIONS} /></Field>
         <Field label="Nome da conta" error={err}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Mercado Pago pessoal" /></Field>
-        <Field label="Perfil financeiro"><Segmented value={f.profile} onChange={(v: Profile) => setF({ ...f, profile: v })} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "ELEV" }]} /></Field>
+        <Field label="Perfil financeiro"><Segmented value={f.profile} onChange={(v: Profile) => setF({ ...f, profile: v })} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "Criô" }]} /></Field>
         <Field label="Forma padrão (quando o extrato não disser)"><Select value={f.method} onChange={(v) => setF({ ...f, method: v })} options={data.settings.methods.filter((m) => m !== "Crédito")} /></Field>
       </div>
       <div className="row gap" style={{ marginTop: 10 }}>

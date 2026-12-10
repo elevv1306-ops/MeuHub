@@ -123,7 +123,7 @@ export function buildPDF(doc: PdfDoc): Uint8Array {
   const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   const kids: number[] = [];
   pages.forEach((content, i) => {
-    const footer = `BT /F1 8 Tf 0.5 0.5 0.5 rg ${M} 24 Td (${latin1(`ELEV FINANCE - página ${i + 1} de ${pages.length}`)}) Tj ET`;
+    const footer = `BT /F1 8 Tf 0.5 0.5 0.5 rg ${M} 24 Td (${latin1(`Criô - Financeiro - página ${i + 1} de ${pages.length}`)}) Tj ET`;
     const stream = content + "\n" + footer;
     const c = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${PW} ${PH}] /Contents ${c} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> >>`));

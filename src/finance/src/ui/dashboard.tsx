@@ -6,7 +6,7 @@ import { BarChart, Donut } from "./charts";
 import { ItemTable, TypeIcon } from "./table";
 import { LayoutGrid, useBlockScale } from "./layout";
 import { useListSort, sortList } from "./sort";
-import { monthMetrics, byCategory, matchesProfile, goalProgress, isPayable, CREDIT, dueState } from "../core/engine";
+import { monthMetrics, dashMetrics, byCategory, matchesProfile, goalProgress, isPayable, CREDIT, dueState } from "../core/engine";
 import { addMonths, monthShort, monthLabel, formatDateShort, daysBetween, addDays, monthOf, formatDateBR, dateInMonth } from "../core/dates";
 import { formatBRL, formatPct } from "../core/money";
 import type { Item, Goal } from "../core/types";
@@ -39,9 +39,10 @@ export function Dashboard() {
   const { data, items, view, month, today, open } = useApp();
   const m = useMemo(() => monthMetrics(data, items, view, month, today), [data, items, view, month, today]);
   const prev = useMemo(() => monthMetrics(data, items, view, addMonths(month, -1), today), [data, items, view, month, today]);
+  const d = useMemo(() => dashMetrics(data, items, view, month, today), [data, items, view, month, today]);
+  const refText = d.kind === "past" ? `posição em ${formatDateBR(d.ref)}` : d.kind === "current" ? `até hoje, ${formatDateBR(d.ref)}` : `saldo de hoje (${formatDateBR(d.ref)}); o mês ainda não começou`;
+  const pendText = d.kind === "past" ? `de ${monthShort(month)} ainda em aberto` : `até ${formatDateBR(d.end)}${d.toReceiveOverdue + d.toPayOverdue > 0 ? ", com atrasadas" : ""}`;
   const colors = data.settings.chartColors;
-  const isPast = month < monthOf(today);
-  const isCurrent = month === monthOf(today);
 
   const goals = Object.values(data.goals).filter((g) => view === "geral" || g.profile === view);
   const reserved = goals.filter((g) => g.kind === "acumulo").reduce((s, g) => s + goalProgress(g).reserved, 0);
@@ -65,37 +66,53 @@ export function Dashboard() {
     <div className="page">
       {empty && (
         <div className="welcome">
-          <div><h2>Seu Financeiro no ELEV HUB</h2><p className="muted">Ainda não há dados aqui. Importe o backup do ELEV FINANCE para trazer tudo o que você já cadastrou, ou comece pelo saldo inicial.</p></div>
+          <div><h2>Seu Financeiro no HUB</h2><p className="muted">Ainda não há dados aqui. Importe um backup do Financeiro para trazer tudo o que você já cadastrou, ou comece pelo saldo inicial.</p></div>
           <div className="row gap wrap">
-            <Button icon={<LuUpload />} onClick={() => open({ kind: "settings", tab: "dados" })}>Importar backup do ELEV FINANCE</Button>
+            <Button icon={<LuUpload />} onClick={() => open({ kind: "settings", tab: "dados" })}>Importar backup do Financeiro</Button>
             <Button onClick={() => open({ kind: "settings", tab: "financeiro" })}>Definir saldo inicial</Button>
             <Button variant="primary" icon={<LuPlus />} onClick={() => open({ kind: "new" })}>Primeiro lançamento</Button>
           </div>
         </div>
       )}
+      {m.overdueCount > 0 && <div className="alert" role="alert"><LuTriangleAlert /> <span><b>{m.overdueCount} {m.overdueCount === 1 ? "conta atrasada" : "contas atrasadas"}</b> somando {formatBRL(m.overdueCents)}.</span>
+          <button className="link" onClick={() => { location.hash = "#fin-calendario"; }}>Ver no calendário</button></div>}
       <LayoutGrid
         blocks={{
-    kpis: (
-      <div className="kpis">
-        <Kpi icon={<LuWallet />} tone="p" label={isPast ? `Saldo em ${monthShort(month)}` : "Saldo em conta"} value={formatBRL(isPast ? m.balanceEndOfMonth : m.balanceNow)}
-          foot={<>{!isPast && <Sub k="Previsto no fim do mês" v={formatBRL(m.projectedEnd)} tone={m.projectedEnd < 0 ? "neg" : ""} />}{reserved > 0 && <Sub k="Reservado em metas" v={formatBRL(reserved)} />}</>}>
-          <span className="muted small">{isPast ? "Saldo final do mês" : "Inicial + movimentações realizadas"}</span>
+    "k-saldo": (
+        <Kpi icon={<LuWallet />} tone="p" label="Saldo em conta" value={<span className={d.balance < 0 ? "neg" : ""}>{formatBRL(d.balance)}</span>}
+          foot={d.transfersNet !== 0 || reserved > 0 ? <>{d.transfersNet !== 0 && <Sub k="Transferências entre perfis" v={formatBRL(d.transfersNet)} />}{reserved > 0 && <Sub k="Reservado em metas" v={formatBRL(reserved)} />}</> : undefined}>
+          <span className="muted small">Somente o realizado · {refText}</span>
         </Kpi>
-        <Kpi icon={<LuTrendingUp />} tone="pos" label="Receitas" value={formatBRL(m.incomeTotal)}
-          foot={<><Sub k="Recebido" v={formatBRL(m.incomeReceived)} tone="pos" /><Sub k="A receber" v={formatBRL(m.incomePending)} /></>}>
-          <Progress value={m.incomeTotal ? (m.incomeReceived / m.incomeTotal) * 100 : 0} tone="ok" />
-        </Kpi>
-        <Kpi icon={<LuTrendingDown />} tone="neg" label="Despesas" value={formatBRL(m.expenseTotal)}
-          foot={<><Sub k="Pago" v={formatBRL(m.expensePaid)} /><Sub k="Pendente" v={formatBRL(m.expensePending)} tone={m.expensePending ? "neg" : ""} /></>}>
-          <Progress value={m.expenseTotal ? (m.expensePaid / m.expenseTotal) * 100 : 0} tone="danger" />
-        </Kpi>
-        <Kpi icon={<LuScale />} tone={m.resultRealized >= 0 ? "pos" : "neg"} label="Resultado do mês" value={<span className={m.resultRealized < 0 ? "neg" : ""}>{formatBRL(m.resultRealized)}</span>}
-          foot={<><Sub k="Realizado" v={formatBRL(m.resultRealized)} /><Sub k="Previsto" v={formatBRL(m.resultForecast)} tone={m.resultForecast < 0 ? "neg" : "pos"} /></>}>
-          <span className="muted small">Recebido − pago</span>
-        </Kpi>
-        <GoalKpi goal={monthGoal} resultOf={(g) => monthMetrics(data, items, g.profile, month, today).resultRealized} />
-      </div>
     ),
+    "k-recebido": (
+        <Kpi icon={<LuTrendingUp />} tone="pos" label="Recebido" value={formatBRL(d.received)}>
+          <span className="muted small">Entradas recebidas em {monthShort(month)}{d.kind === "current" ? " até hoje" : ""}</span>
+        </Kpi>
+    ),
+    "k-gasto": (
+        <Kpi icon={<LuTrendingDown />} tone="neg" label="Gasto" value={formatBRL(d.spent)}>
+          <span className="muted small">Pagamentos feitos em {monthShort(month)}{d.kind === "current" ? " até hoje" : ""} · faturas entram quando pagas</span>
+        </Kpi>
+    ),
+    "k-areceber": (
+        <Kpi icon={<LuCalendarDays />} tone="info" label="A receber" value={formatBRL(d.toReceive)}
+          foot={d.toReceiveOverdue > 0 ? <Sub k="Em atraso" v={formatBRL(d.toReceiveOverdue)} tone="neg" /> : undefined}>
+          <span className="muted small">{d.toReceiveCount} {d.toReceiveCount === 1 ? "pendência" : "pendências"} {pendText}</span>
+        </Kpi>
+    ),
+    "k-apagar": (
+        <Kpi icon={<LuReceipt />} tone="neg" label="A pagar" value={formatBRL(d.toPay)}
+          foot={d.toPayOverdue > 0 ? <Sub k="Em atraso" v={formatBRL(d.toPayOverdue)} tone="neg" /> : undefined}>
+          <span className="muted small">{d.toPayCount} {d.toPayCount === 1 ? "conta" : "contas"} {pendText}</span>
+        </Kpi>
+    ),
+    "k-previsto": (
+        <Kpi icon={<LuScale />} tone={d.forecast >= 0 ? "pos" : "neg"} label="Saldo previsto" value={<span className={d.forecast < 0 ? "neg" : ""}>{formatBRL(d.forecast)}</span>}
+          foot={<><Sub k="+ A receber" v={formatBRL(d.toReceive)} /><Sub k="− A pagar" v={formatBRL(d.toPay)} tone={d.toPay ? "neg" : ""} /></>}>
+          <span className="muted small">{d.kind === "past" ? `Saldo de ${formatDateBR(d.end)} + pendências do mês em aberto` : `Saldo em conta + a receber − a pagar, em ${formatDateBR(d.end)}`}</span>
+        </Kpi>
+    ),
+    "k-meta": <GoalKpi goal={monthGoal} resultOf={(g) => monthMetrics(data, items, g.profile, month, today).resultRealized} />,
     revexp: (
         <Panel title="Receitas x Despesas" icon={<LuReceipt />} action={<span className="muted small">últimos 6 meses</span>}>
           <BarChart labels={months6.map(monthShort)} series={[
@@ -130,8 +147,6 @@ export function Dashboard() {
     ),
     tabs: <BottomTabs />,
         }}
-        after={{ kpis: m.overdueCount > 0 ? <div className="block span-12"><div className="alert" role="alert"><LuTriangleAlert /> <span><b>{m.overdueCount} {m.overdueCount === 1 ? "conta atrasada" : "contas atrasadas"}</b> somando {formatBRL(m.overdueCents)}.</span>
-          <button className="link" onClick={() => { location.hash = "#fin-calendario"; }}>Ver no calendário</button></div></div> : null }}
       />
     </div>
   );

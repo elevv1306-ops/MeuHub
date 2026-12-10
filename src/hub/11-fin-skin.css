@@ -263,3 +263,30 @@
 .fin .fin-subnav a:hover{color:var(--ink)}
 .fin .fin-subnav a.on{background:var(--sub2);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.12)}
 .fin .fin-subnav a.on svg{color:var(--accent)}
+/* ---- Dashboard | Relatórios (alternância discreta) ---- */
+.fin .dash-switch{display:inline-flex;align-self:flex-start;margin:-4px 0 var(--gap)}
+.fin .dash-switch a{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:9px;font-weight:650;font-size:12px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.fin .dash-switch a svg{width:13px;height:13px}
+.fin .dash-switch a:hover{color:var(--ink)}
+.fin .dash-switch a.on{background:var(--sub2);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.12)}
+.fin .dash-switch a.on svg{color:var(--accent)}
+.fin .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fin .layout-btn-t{font-size:12.5px;font-weight:650}
+@media (max-width:1500px){.fin .layout-btn .layout-btn-t{display:none}.fin .layout-btn>span{display:none}}
+/* ---- Cartões do Dashboard como blocos individuais ---- */
+.fin .span-2{grid-column:span 2}.fin .span-10{grid-column:span 10}
+.fin .grid-dash .block.kb>.kpi{flex:1;min-height:150px}
+.fin .grid-dash .block.kb.h-sm>.kpi{min-height:112px}
+.fin .grid-dash .block.kb.h-sm>.kpi .kpi-foot{display:none}
+.fin .grid-dash .block.kb.h-lg>.kpi{min-height:210px}
+.fin .grid-dash .block.kb.h-lg>.kpi .kpi-value{font-size:clamp(24px,2.6vw,34px)}
+.fin .grid-dash .block.span-2 .kpi-value{font-size:19px}
+.fin .grid-dash .block:not(.kb).h-sm>.panel{min-height:0}
+.fin .grid-dash .block:not(.kb).h-lg>.panel{min-height:380px}
+.fin .alert-block{grid-column:span 12}
+.fin .editing-grid .bt-title{touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 6px;margin:-4px -6px;border-radius:7px}
+.fin .editing-grid .bt-title:active{cursor:grabbing;background:var(--acc-soft)}
+.fin .editing-grid .block.drop-target{outline:2px solid var(--accent)!important}
+@media (max-width:1280px){.fin .grid-dash>.block.kb:not(.wide){grid-column:span 4}.fin .grid-dash>.block.span-2,.fin .grid-dash>.block.span-3{grid-column:span 4}}
+@media (max-width:820px){.fin .grid-dash>.block.kb:not(.wide){grid-column:span 6!important}.fin .grid-dash .block.kb>.kpi{min-height:0}}
+@media (max-width:420px){.fin .grid-dash>.block.kb{grid-column:span 12!important}}

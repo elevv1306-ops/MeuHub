@@ -1,5 +1,5 @@
 :root{
-  --accent:#34E89E; --deep:#0E4D33; --hl:#7CFFC4; --bgc:#060908;
+  --accent:#F1E9D5; --deep:#28466E; --hl:#C9D6EA; --bgc:#04070D;
   --radius:20px; --rs:12px; --gap:16px; --pad:20px; --fs:14px;
   --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --acc-soft:color-mix(in srgb,var(--accent) 14%,transparent);
@@ -15,7 +15,7 @@
   --bg:var(--bgc);
   --ink:#EEF5F1; --ink2:#B9C7C0; --muted:#7D8C85; --faint:#55625C;
   --glass:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
-  --glass-solid:#0E1512;
+  --glass-solid:color-mix(in srgb,color-mix(in srgb,var(--deep) 16%,var(--bgc)) 97%,#fff);
   --card-bd:rgba(255,255,255,.075); --card-bd2:rgba(255,255,255,.12);
   --field:rgba(255,255,255,.04); --field-bd:rgba(255,255,255,.1);
   --sub:rgba(255,255,255,.035); --sub2:rgba(255,255,255,.06);
@@ -24,8 +24,8 @@
   --shadow-lg:0 30px 80px -20px rgba(0,0,0,.85);
   --glow1:color-mix(in srgb,var(--accent) 22%,transparent);
   --glow2:color-mix(in srgb,var(--deep) 70%,transparent);
-  --feature:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--accent) 55%,transparent) 0%,transparent 55%),linear-gradient(150deg,color-mix(in srgb,var(--deep) 85%,#000) 0%,#07140E 70%);
-  --on-accent:#03140B;
+  --feature:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--accent) 55%,transparent) 0%,transparent 55%),linear-gradient(150deg,color-mix(in srgb,var(--deep) 85%,#000) 0%,color-mix(in srgb,var(--deep) 22%,var(--bgc)) 70%);
+  --on-accent:color-mix(in srgb,var(--deep) 40%,#000);
   --postit-ink:#0b1410;
 }
 [data-theme=light]{
@@ -42,8 +42,8 @@
   --shadow-lg:0 30px 70px -20px rgba(12,40,28,.35);
   --glow1:color-mix(in srgb,var(--accent) 26%,transparent);
   --glow2:color-mix(in srgb,var(--accent) 12%,transparent);
-  --feature:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--accent) 60%,transparent) 0%,transparent 55%),linear-gradient(150deg,color-mix(in srgb,var(--deep) 92%,#000) 0%,#082116 75%);
-  --acc-ink:color-mix(in srgb,var(--accent) 45%,#04301c);
+  --feature:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--accent) 60%,transparent) 0%,transparent 55%),linear-gradient(150deg,color-mix(in srgb,var(--deep) 92%,#000) 0%,color-mix(in srgb,var(--deep) 45%,#000) 75%);
+  --acc-ink:color-mix(in srgb,var(--accent) 55%,color-mix(in srgb,var(--deep) 60%,#000));
 }
 [data-density=compact]{--gap:12px;--pad:15px}
 [data-density=comfy]{--gap:20px;--pad:24px}

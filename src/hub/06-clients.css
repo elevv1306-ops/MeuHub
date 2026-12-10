@@ -58,3 +58,14 @@
 .fin-hist{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line);text-decoration:none;color:var(--ink)}
 .fin-hist:last-child{border-bottom:0}
 .fin-hist:hover{background:var(--sub)}
+/* Cobrança no Financeiro */
+.fin-link .bill-edit{margin:12px 0 10px}
+.fin-link details.bill-link{margin-top:10px}
+.fin-link details summary,.bill-more summary{cursor:pointer}
+.bill-rows{margin-top:6px;max-height:220px;overflow:auto}
+.bill-rows .kv b{white-space:nowrap}
+.bill-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.bill-sum>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--rs);background:var(--sub)}
+.bill-more{margin-top:6px}
+.note.y{background:color-mix(in srgb,var(--warn) 14%,transparent)} .note.y .icon{color:var(--warn)}
+@media (max-width:520px){.bill-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}

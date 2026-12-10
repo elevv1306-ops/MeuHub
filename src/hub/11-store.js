@@ -11,10 +11,10 @@ const blankClient=(name,o={})=>({id:uid(),name,status:'ativo',free:false,created
   footer:{address:'',phone:'',hours:'',slogan:'',phrases:'',hashtags:'',other:''},trello:'',...o});
 function defaults(){
   return {
-    settings:{appName:'ELEV HUB',logo:null,theme:'dark',accent:'#34E89E',deep:'#0E4D33',hl:'#7CFFC4',bg:'#060908',font:'Manrope',fs:14,radius:20,density:'normal',cards:'glass',anim:true,
+    settings:{appName:'Criô HUB',logo:null,theme:'dark',accent:'#F1E9D5',deep:'#28466E',hl:'#C9D6EA',bg:'#04070D',font:'Manrope',fs:14,radius:20,density:'normal',cards:'glass',anim:true,
       tabs:TABS.map(t=>({id:t.id,on:true})),
       profile:{name:'',email:'',photo:null,role:'',bio:''},
-      company:{legal:'',trade:'ELEV',logo:null,doc:'',address:'',phone:'',email:'',about:'',site:'',insta:''},
+      company:{legal:'',trade:'Criô',logo:null,doc:'',address:'',phone:'',email:'',about:'',site:'',insta:''},
       notif:{events:true,tasks:true,deadlines:true,payments:true,receipts:true,due:true,renewals:true,invoices:true,proposals:true,lead:30},
       work:{days:[1,2,3,4,5],start:'08:00',end:'18:00',goalDay:8,goalWeek:40,breakMin:60,pomo:{focus:25,brk:5,long:15,every:4}},
       costs:{fixed:null,target:null}},
@@ -27,7 +27,7 @@ function defaults(){
     cal:{cats:[{id:'pub',name:'Publicações',color:'#34E89E'},{id:'rec',name:'Gravações',color:'#FF8A3D'},{id:'meet',name:'Reuniões',color:'#5CC8FF'},{id:'deliv',name:'Entregas',color:'#C4A6FF'},{id:'appt',name:'Compromissos',color:'#7CFFC4'},{id:'pay',name:'Pagamentos',color:'#FF6B5E'},{id:'rcv',name:'Recebimentos',color:'#B8F25A'},{id:'renew',name:'Renovações',color:'#FFB547'},{id:'other',name:'Outros',color:'#9AA8A1'}]},
     proposals:[],
     catalog:[{id:uid(),name:'Gestão de redes sociais',desc:'',price:null,unit:'mês'},{id:uid(),name:'Design gráfico',desc:'',price:null,unit:'peça'},{id:uid(),name:'Produção audiovisual',desc:'',price:null,unit:'projeto'},{id:uid(),name:'Edição de vídeo',desc:'',price:null,unit:'vídeo'}],
-    templates:[],ptemplates:[],
+    templates:[],ptemplates:[],rtLinks:{},
     activities:['Design gráfico','Edição de vídeo','Gravação','Criação de conteúdo','Criação de roteiro','Criação de legendas','Planejamento','Administrativo','Outros'],
     timer:{status:'idle',segs:[],clientId:'',activity:'',desc:'',contentId:'',pomo:{on:false,phase:'focus',mark:0,ps:0,count:0}},
   };
@@ -89,7 +89,7 @@ let flashT=null;function flash(){const el=$('#sync');if(el&&SYNC.state!=='ok'&&S
 /* Arquivos (assets) */
 async function uploadFile(file){
   const A=await ASSETS_P;
-  if(!A){toast('Envio de arquivos indisponível nesta visualização. Abra o ELEV HUB pelo claude.ai como proprietário.','err');return null}
+  if(!A){toast('Envio de arquivos indisponível nesta visualização. Abra o Criô HUB pelo claude.ai como proprietário.','err');return null}
   try{const r=await A.upload(file);return {id:r.id,name:file.name,url:'/_blob/'+r.id,type:r.contentType||file.type,size:r.sizeBytes||file.size,at:Date.now()}}
   catch(e){toast('Não foi possível enviar “'+file.name+'”.','err');return null}
 }

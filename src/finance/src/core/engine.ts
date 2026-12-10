@@ -22,6 +22,14 @@ export function valueAt(r: Recurring, mk: MonthKey): Cents {
   return v;
 }
 
+/** Dia de vencimento válido no mês (respeita o histórico por vigência; sem histórico, o dia atual). */
+export function dueDayAt(r: Pick<Recurring, "dueDay" | "dueDays">, mk: MonthKey): number {
+  if (!r.dueDays || !r.dueDays.length) return r.dueDay;
+  let d = r.dueDays[0].day;
+  for (const e of r.dueDays) if (e.from <= mk) d = e.day;
+  return d;
+}
+
 export function installmentDueDate(p: InstallmentPlan, n: number): ISODate {
   return dateInMonth(addMonths(monthOf(p.firstDueDate), n - 1), p.dueDay);
 }
@@ -51,8 +59,9 @@ export function buildItems(data: AppData, horizon: MonthKey): Item[] {
     for (let m = start; m <= stop; m = addMonths(m, 1)) {
       const occ = r.occurrences[m] || {};
       if (occ.skipped) continue;
-      const due = occ.dueDate || dateInMonth(m, r.dueDay);
-      const natural = dateInMonth(m, r.dueDay);
+      const day = dueDayAt(r, m);
+      const due = occ.dueDate || dateInMonth(m, day);
+      const natural = dateInMonth(m, day);
       if (natural < r.startDate) continue;
       if (r.endDate && natural > r.endDate) continue;
       const amount = occ.amountCents ?? valueAt(r, m);
@@ -245,6 +254,48 @@ export function monthMetrics(data: AppData, items: Item[], view: ProfileView, mk
     resultForecast: incomeReceived + incomePending - expensePaid - expensePending,
     balanceNow, balanceEndOfMonth, projectedEnd, toPayMonth, overdueCount, overdueCents, creditMonth, debitMonth,
   };
+}
+
+/** Indicadores do Dashboard (regime de caixa), sem dupla contagem:
+ *  - Saldo em conta: só o que foi realizado até a data de referência (fim do mês, se passado; hoje, se atual ou futuro).
+ *  - Recebido / Gasto: dinheiro que entrou / saiu no mês (data efetiva), sem transferências entre perfis.
+ *    Compras no cartão não contam como gasto: o dinheiro sai quando a fatura é paga.
+ *  - A receber / A pagar: pendências com vencimento até o fim do mês (para o mês atual e futuros inclui atrasadas
+ *    de meses anteriores, que continuam a pagar). Fatura conta uma vez; as compras do cartão não entram de novo.
+ *  - Saldo previsto = Saldo em conta + A receber − A pagar. */
+export interface DashMetrics {
+  kind: "past" | "current" | "future"; ref: ISODate; start: ISODate; end: ISODate;
+  balance: Cents; received: Cents; spent: Cents; transfersNet: Cents;
+  toReceive: Cents; toPay: Cents; toReceiveOverdue: Cents; toPayOverdue: Cents;
+  toReceiveCount: number; toPayCount: number; forecast: Cents;
+}
+
+export function dashMetrics(data: AppData, items: Item[], view: ProfileView, mk: MonthKey, today = todayISO()): DashMetrics {
+  const start = (mk + "-01") as ISODate;
+  const end = lastDay(mk);
+  const kind = end < today ? "past" : mk === monthOf(today) ? "current" : "future";
+  const ref = kind === "past" ? end : today;
+  const cashTo = ref < end ? ref : end;
+  let received = 0, spent = 0, transfersNet = 0, toReceive = 0, toPay = 0, toReceiveOverdue = 0, toPayOverdue = 0, toReceiveCount = 0, toPayCount = 0;
+  for (const it of items) {
+    if (it.status === "paid") {
+      if (it.pre || !it.paidDate || it.paidDate < start || it.paidDate > cashTo) continue;
+      const eff = cashEffect(it, view);
+      if (!eff) continue;
+      if (it.type === "transfer") transfersNet += eff;
+      else if (eff > 0) received += eff;
+      else spent -= eff;
+      continue;
+    }
+    if (it.type === "transfer" || it.pre || !matchesProfile(it, view)) continue;
+    if (it.date > end) continue;
+    if (kind === "past" && it.date < start) continue;
+    const late = it.date < today;
+    if (it.type === "income") { toReceive += it.amountCents; toReceiveCount++; if (late) toReceiveOverdue += it.amountCents; }
+    else if (isPayable(it)) { toPay += it.amountCents; toPayCount++; if (late) toPayOverdue += it.amountCents; }
+  }
+  const balance = balanceAt(data, items, view, ref);
+  return { kind, ref, start, end, balance, received, spent, transfersNet, toReceive, toPay, toReceiveOverdue, toPayOverdue, toReceiveCount, toPayCount, forecast: balance + toReceive - toPay };
 }
 
 export function byCategory(items: Item[], view: ProfileView, mk: MonthKey | null, type: "income" | "expense", months?: Set<string>): { name: string; cents: Cents }[] {

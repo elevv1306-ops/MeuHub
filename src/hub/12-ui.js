@@ -44,7 +44,7 @@ function applyTheme(){const s=S.settings,r=document.documentElement;
   r.style.setProperty('--font',`"${s.font}",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`);
   r.dataset.density=s.density;r.dataset.cards=s.cards;r.dataset.anim=s.anim?'on':'off';
   if(s.font!=='Manrope'&&!$('#font-'+s.font.replace(/\s/g,''))){const l=document.createElement('link');l.rel='stylesheet';l.id='font-'+s.font.replace(/\s/g,'');l.href='https://fonts.googleapis.com/css2?family='+s.font.replace(/\s/g,'+')+':wght@400;500;600;700;800&display=swap';document.head.appendChild(l)}
-  document.title=s.appName||'ELEV HUB';
+  document.title=s.appName||'Criô HUB';
   // O Financeiro usa os mesmos tokens: cores dos gráficos e destaques acompanham a paleta do HUB.
   if(window.ElevFinance)window.ElevFinance.setTheme({primary:s.accent,palette:[s.accent,'#5CC8FF','#FFB547','#C4A6FF','#FF6B5E',s.hl,'#FF8A3D','#9AA8A1','#B8F25A',s.deep],anim:!!s.anim,compact:s.density==='compact'});
 }

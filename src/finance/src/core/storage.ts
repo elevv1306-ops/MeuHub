@@ -640,7 +640,7 @@ export function validateBackup(text: string): BackupCheck {
   const errors: string[] = [];
   let raw: any;
   try { raw = JSON.parse(text); } catch { return { ok: false, errors: ["O arquivo não é um JSON válido."] }; }
-  if (!isObj(raw) || raw.app !== "elev-finance") return { ok: false, errors: ["Este arquivo não é um backup do ELEV FINANCE."] };
+  if (!isObj(raw) || raw.app !== "elev-finance") return { ok: false, errors: ["Este arquivo não é um backup do Financeiro."] };
   if (typeof raw.schema !== "number" || raw.schema > SCHEMA) errors.push(`Versão de backup não suportada (${raw.schema}).`);
   const d = raw.data;
   if (!isObj(d)) return { ok: false, errors: [...errors, "Backup sem a seção de dados."] };

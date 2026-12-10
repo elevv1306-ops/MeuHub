@@ -4,7 +4,7 @@ import type { ISODate, MonthKey } from "./dates";
 export type Profile = "pessoal" | "elev";
 export type ProfileView = Profile | "geral";
 
-export const PROFILE_LABEL: Record<ProfileView, string> = { pessoal: "Pessoal", elev: "ELEV", geral: "Visão geral" };
+export const PROFILE_LABEL: Record<ProfileView, string> = { pessoal: "Pessoal", elev: "Criô", geral: "Visão geral" };
 
 /** Lançamento avulso: entrada, despesa ou transferência entre perfis. */
 export interface Tx {
@@ -48,7 +48,9 @@ export interface Recurring {
   cardId?: string | null;
   profile: Profile;
   notes?: string;
-  dueDay: number;               // 1..31
+  dueDay: number;               // 1..31 (dia atual)
+  dueDays?: { from: MonthKey; day: number }[]; // histórico do dia de vencimento por vigência (opcional)
+  clientId?: string;            // cliente do HUB ligado a esta receita (id persistente)
   startDate: ISODate;
   endDate?: ISODate | null;
   values: { from: MonthKey; amountCents: Cents }[]; // histórico de valores, ordenado

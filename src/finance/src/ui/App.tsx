@@ -26,6 +26,8 @@ const ROUTES = [
   { id: "relatorios", label: "Relatórios", icon: <LuChartPie /> },
 ] as const;
 type Route = (typeof ROUTES)[number]["id"];
+/** Relatórios saiu do menu: agora é uma visualização dentro do Dashboard (#fin-relatorios continua funcionando). */
+const MENU_ROUTES = ROUTES.filter((r) => r.id !== "relatorios");
 
 /** Rotas internas da aba Financeiro: #financeiro (Dashboard) e #fin-<aba>. */
 export const finHref = (id: string) => (id === "dashboard" ? "#financeiro" : `#fin-${id}`);
@@ -98,12 +100,12 @@ function Header() {
         <h1>Financeiro</h1>
       </div>
       <div className="acts fin-acts">
-        <Segmented value={view} onChange={setView} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "ELEV" }, { value: "geral", label: "Visão geral" }]} />
+        <Segmented value={view} onChange={setView} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "Criô" }, { value: "geral", label: "Visão geral" }]} />
         <MonthPicker />
         <div className="fin-tools">
           <SaveChip />
           <SortMenu />
-          <Button variant="ghost" icon={<LuLayoutGrid />} aria-label="Editar layout" title="Editar layout do Financeiro" className={cls(editLayout && "btn-active")} onClick={() => setEditLayout(!editLayout)} />
+          <Button variant="ghost" icon={<LuLayoutGrid />} aria-label="Personalizar layout" title="Personalizar layout" className={cls("layout-btn", editLayout && "btn-active")} onClick={() => setEditLayout(!editLayout)}><span className="layout-btn-t">Personalizar</span></Button>
           <Button variant="ghost" icon={<LuSettings />} aria-label="Configurações do Financeiro" title="Configurações do Financeiro" onClick={() => open({ kind: "settings" })} />
           <Button variant="primary" icon={<LuPlus />} className="new-btn" onClick={() => open({ kind: "new" })}>Novo lançamento</Button>
         </div>
@@ -120,10 +122,12 @@ const NAV_GROUPS: { id: string; label: string | null; icon: React.ReactNode; mem
 ];
 const groupOf = (id: string) => NAV_GROUPS.find((g) => g.members.some((m) => m.id === id));
 
-function Nav({ route }: { route: Route }) {
+function Nav({ route: r0 }: { route: Route }) {
+  let route = r0;
   const { data, editLayout } = useApp();
-  if (editLayout) return <NavEditor routes={ROUTES} />;
-  const all = resolveNav(ROUTES, data.settings.layout);
+  if (editLayout) return <NavEditor routes={MENU_ROUTES} />;
+  const all = resolveNav(MENU_ROUTES, data.settings.layout);
+  if (route === "relatorios") route = "dashboard";
   const visible = (id: string) => { const r = all.find((x) => x.id === id); return !!r && (!r.hidden || r.id === route); };
   const items: { key: string; href: string; label: string; icon: React.ReactNode; on: boolean }[] = [];
   const done = new Set<string>();
@@ -159,6 +163,20 @@ function SubNav({ route }: { route: Route }) {
   );
 }
 
+/** Dashboard com a alternância discreta Dashboard | Relatórios. Os dois usam o perfil e o mês escolhidos no topo. */
+function DashHost({ reports }: { reports: boolean }) {
+  const { editLayout } = useApp();
+  return (
+    <>
+      {!editLayout && <div className="dash-switch seg seg-sm" role="tablist" aria-label="Visualização do Dashboard">
+        <a role="tab" aria-selected={!reports} href="#financeiro" className={cls(!reports && "on")}><LuLayoutDashboard /><span>Dashboard</span></a>
+        <a role="tab" aria-selected={reports} href="#fin-relatorios" className={cls(reports && "on")}><LuChartPie /><span>Relatórios</span></a>
+      </div>}
+      {reports && !editLayout ? <ReportsPage /> : <Dashboard />}
+    </>
+  );
+}
+
 /** Dados que ficaram só no navegador (versão anterior/sem conexão) → oferece trazer para o banco sincronizado. */
 function LocalMigrationBar() {
   const { ready, demo, status, store, data, replaceAll } = useApp();
@@ -186,14 +204,14 @@ function Shell() {
       <SubNav route={route} />
       <EditLayoutBar onDashboard={route === "dashboard"} />
       {demo && <div className="demo-bar"><LuFlaskConical /> Modo demonstração: dados de exemplo, isolados e não salvos. <button className="link" onClick={() => setDemo(false)}>Sair</button></div>}
-      {status.mode === "local" && !demo && <div className="info-bar"><LuHardDrive /> <span className="grow">Salvando apenas neste navegador. Abra o ELEV HUB pelo claude.ai com a sua conta para sincronizar entre computador e celular.</span> <button className="link" onClick={() => open({ kind: "settings", tab: "dados" })}>Detalhes</button></div>}
+      {status.mode === "local" && !demo && <div className="info-bar"><LuHardDrive /> <span className="grow">Salvando apenas neste navegador. Abra o HUB pelo claude.ai com a sua conta para sincronizar entre computador e celular.</span> <button className="link" onClick={() => open({ kind: "settings", tab: "dados" })}>Detalhes</button></div>}
       <LocalMigrationBar />
       {status.mode === "memory" && <div className="info-bar danger"><LuTriangleAlert /> Nenhum armazenamento disponível: os dados serão perdidos ao fechar. Exporte um backup.</div>}
       <section className="fin-main" key={route}>
         {!ready ? <div className="loading"><LuLoader className="spin" /> <span>Carregando seus dados com segurança…</span></div> :
-          route === "dashboard" ? <Dashboard /> : route === "entradas" ? <FlowPage kind="income" /> : route === "saidas" ? <FlowPage kind="expense" /> : route === "lancamentos" ? <HistoryPage /> : route === "fixas" ? <RecurringPage /> :
+          route === "dashboard" || route === "relatorios" ? <DashHost reports={route === "relatorios"} /> : route === "entradas" ? <FlowPage kind="income" /> : route === "saidas" ? <FlowPage kind="expense" /> : route === "lancamentos" ? <HistoryPage /> : route === "fixas" ? <RecurringPage /> :
           route === "parcelamentos" ? <InstallmentsPage /> : route === "cartoes" ? <CardsPage /> : route === "metas" ? <GoalsPage /> :
-          route === "calendario" ? <CalendarPage /> : <ReportsPage />}
+          <CalendarPage />}
       </section>
       <p className="fin-foot muted small">Valores em R$ · {status.mode === "cloud" ? "dados na área privada da sua conta · sincronizado entre dispositivos" : status.mode === "gist" ? "dados no seu Gist do GitHub" : status.mode === "local" ? "dados neste navegador" : ""}</p>
       <button className="fab" aria-label="Novo lançamento" onClick={() => open({ kind: "new" })}><LuPlus /></button>

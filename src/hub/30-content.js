@@ -1,17 +1,18 @@
 /* ================= CONTEÚDOS ================= */
-const CV={view:'kanban',client:'',format:'',q:''};
+const CV={view:null,client:'',format:'',q:''};
 const colName=id=>S.board.columns.find(c=>c.id===id)?.name||'—';
 function contentFiltered(){const q=CV.q.toLowerCase();return S.contents.filter(c=>(!CV.client||c.clientId===CV.client)&&(!CV.format||c.format===CV.format)&&(!q||[c.title,c.desc,c.caption,clientName(c.clientId)].join(' ').toLowerCase().includes(q)))}
 const contentTime=id=>{const t=T();return sumDur(allEntries().filter(e=>e.contentId===id))+(t.status!=='idle'&&t.contentId===id?tElapsed(t):0)};
-PAGES.conteudos={render(){
+PAGES.conteudos={render(){if(!CV.view)CV.view=trOn()?'trello':'kanban';
   const list=contentFiltered();const fmts=S.board.formats;
-  return phead(`${ic('layers','sm')}<span>Produção criativa</span>`,'Conteúdos',
-   `<button class="chip" data-a="settingsAt" data-sec="integracoes" title="Integração com Trello">${ic('trello','sm')}Trello · não conectado</button><span class="seg"><button class="${CV.view==='kanban'?'on':''}" data-a="cView" data-v="kanban">${ic('board','sm')}Kanban</button><button class="${CV.view==='list'?'on':''}" data-a="cView" data-v="list">${ic('list','sm')}Lista</button><button class="${CV.view==='hist'?'on':''}" data-a="cView" data-v="hist">${ic('history','sm')}Publicados</button></span><button class="btn pri" data-a="cNew">${ic('plus','sm')}Novo conteúdo</button>`)
-  +`<div class="toolbar"><div class="search" style="width:min(280px,100%)">${ic('search','sm')}<input class="in" placeholder="Buscar conteúdo" value="${esc(CV.q)}" data-i-in="cQ"></div>
+  const head=phead(`${ic('layers','sm')}<span>Produção criativa</span>`,'Conteúdos',
+   `<span class="seg"><button class="${CV.view==='trello'?'on':''}" data-a="cView" data-v="trello">${ic('trello','sm')}Trello</button><button class="${CV.view==='kanban'?'on':''}" data-a="cView" data-v="kanban">${ic('board','sm')}Kanban</button><button class="${CV.view==='list'?'on':''}" data-a="cView" data-v="list">${ic('list','sm')}Lista</button><button class="${CV.view==='hist'?'on':''}" data-a="cView" data-v="hist">${ic('history','sm')}Publicados</button></span>${CV.view==='trello'?'':`<button class="btn pri" data-a="cNew">${ic('plus','sm')}Novo conteúdo</button>`}`);
+  if(CV.view==='trello')return head+`<div id="cview">${trViewHTML()}</div>`;
+  return head+`<div class="toolbar"><div class="search" style="width:min(280px,100%)">${ic('search','sm')}<input class="in" placeholder="Buscar conteúdo" value="${esc(CV.q)}" data-i-in="cQ"></div>
    <select class="in" style="width:auto;height:38px" data-c="cClient">${clientOpts(CV.client,'Todos os clientes')}</select>
    <div class="row wrap"><button class="chip ${!CV.format?'on':''}" data-a="cFmt" data-v="">Todos</button>${fmts.map(f=>`<button class="chip ${CV.format===f?'on':''}" data-a="cFmt" data-v="${esc(f)}">${esc(f)}</button>`).join('')}<button class="chip" data-a="cFormats" title="Gerenciar formatos">${ic('edit','sm')}</button></div></div>
   <div id="cview">${CV.view==='kanban'?kanbanHTML(list):CV.view==='list'?contentTable(list):histHTML(list)}</div>`},
- mount(){if(CV.view==='kanban')kanbanDnd()}};
+ mount(){if(CV.view==='kanban')kanbanDnd();if(CV.view==='trello')trMount()}};
 CH.cQ=el=>{CV.q=el.value;$('#cview').innerHTML=CV.view==='kanban'?kanbanHTML(contentFiltered()):CV.view==='list'?contentTable(contentFiltered()):histHTML(contentFiltered());if(CV.view==='kanban')kanbanDnd()};
 CH.cClient=el=>{CV.client=el.value;render()};
 ACT.cFmt=el=>{CV.format=el.dataset.v;render()};ACT.cView=el=>{CV.view=el.dataset.v;render()};

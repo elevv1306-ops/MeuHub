@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { parseBRL, formatBRL, centsToInput } from "../src/core/money";
 import { dateInMonth, addMonths, isValidISO, daysInMonth } from "../src/core/dates";
-import { buildItems, monthMetrics, invoiceMonthFor, planSummary, firstDueFrom, balanceAt, byCategory } from "../src/core/engine";
+import { buildItems, monthMetrics, dashMetrics, invoiceMonthFor, planSummary, firstDueFrom, balanceAt, byCategory } from "../src/core/engine";
 import { emptyData, type AppData } from "../src/core/types";
 
 let n = 0;
@@ -135,6 +135,60 @@ t("data do saldo inicial ignora movimentos anteriores", () => {
   d.txs.n = { id: "n", type: "expense", description: "novo", amountCents: 5000, date: "2026-11-15", status: "paid", paidDate: "2026-11-15", category: "x", method: "Pix", profile: "pessoal", createdAt: stamp, updatedAt: stamp };
   const items = buildItems(d, "2027-01");
   assert.equal(balanceAt(d, items, "pessoal", "2026-11-21"), 95000);
+});
+
+t("dashboard: saldo, recebido, gasto, a receber, a pagar e previsto sem dupla contagem", () => {
+  const d = base();
+  d.settings.initialBalance.elev = { amountCents: 0, date: null };
+  const tx = (id: string, o: any) => { d.txs[id] = { id, description: id, category: "x", method: "Pix", profile: "pessoal", createdAt: stamp, updatedAt: stamp, paidDate: null, status: "pending", ...o }; };
+  tx("in1", { type: "income", amountCents: 30000, date: "2026-11-05", status: "paid", paidDate: "2026-11-05" });
+  tx("in2", { type: "income", amountCents: 20000, date: "2026-11-25" });                 // a receber
+  tx("old", { type: "expense", amountCents: 5000, date: "2026-10-20" });                 // atrasada de outubro
+  tx("ex1", { type: "expense", amountCents: 7000, date: "2026-11-03", status: "paid", paidDate: "2026-11-03" });
+  tx("ex2", { type: "expense", amountCents: 4000, date: "2026-11-28" });                 // a pagar
+  d.cards.c = { id: "c", name: "Cartão", closingDay: 3, dueDay: 10, profile: "pessoal", invoices: {}, createdAt: stamp, updatedAt: stamp };
+  tx("cc", { type: "expense", amountCents: 9000, date: "2026-10-01", method: "Crédito", cardId: "c" }); // fatura de out (vence 10/10, atrasada)
+  tx("tr", { type: "transfer", amountCents: 1000, date: "2026-11-06", profile: "pessoal", toProfile: "elev" });
+  const items = buildItems(d, "2027-06");
+  const m = dashMetrics(d, items, "pessoal", "2026-11", "2026-11-21");
+  assert.equal(m.kind, "current");
+  assert.equal(m.balance, 100000 + 30000 - 7000 - 1000);
+  assert.equal(m.received, 30000);
+  assert.equal(m.spent, 7000);
+  assert.equal(m.transfersNet, -1000);
+  assert.equal(m.toReceive, 20000);
+  assert.equal(m.toPay, 5000 + 4000 + 9000); // atrasada + pendente + fatura (compra no cartão não entra de novo)
+  assert.equal(m.toPayOverdue, 5000 + 9000);
+  assert.equal(m.forecast, m.balance + 20000 - 18000);
+  // identidade de caixa: saldo final = saldo inicial do mês + recebido − gasto + transferências
+  const before = balanceAt(d, items, "pessoal", "2026-10-31");
+  assert.equal(m.balance, before + m.received - m.spent + m.transfersNet);
+  // visão geral: transferência entre perfis não muda o total
+  const g = dashMetrics(d, items, "geral", "2026-11", "2026-11-21");
+  assert.equal(g.transfersNet, 0);
+  assert.equal(g.balance, 100000 + 30000 - 7000);
+  // fatura paga: sai como gasto uma única vez
+  d.cards.c.invoices["2026-10"] = { amountCents: 9000, paidDate: "2026-11-10" } as any;
+  const items2 = buildItems(d, "2027-06");
+  const m2 = dashMetrics(d, items2, "pessoal", "2026-11", "2026-11-21");
+  assert.equal(m2.spent, 7000 + 9000);
+  assert.equal(m2.toPay, 5000 + 4000);
+  assert.equal(m2.forecast, m.forecast);
+});
+
+t("dashboard: mês passado e mês futuro usam a data de referência certa", () => {
+  const d = base();
+  d.txs.a = { id: "a", type: "income", description: "a", category: "x", method: "Pix", profile: "pessoal", amountCents: 10000, date: "2025-08-10", status: "paid", paidDate: "2025-08-10", createdAt: stamp, updatedAt: stamp };
+  d.txs.b = { id: "b", type: "income", description: "b", category: "x", method: "Pix", profile: "pessoal", amountCents: 5000, date: "2025-09-10", status: "paid", paidDate: "2025-09-10", createdAt: stamp, updatedAt: stamp };
+  d.txs.f = { id: "f", type: "expense", description: "f", category: "x", method: "Pix", profile: "pessoal", amountCents: 3000, date: "2027-01-15", status: "pending", paidDate: null, createdAt: stamp, updatedAt: stamp };
+  const items = buildItems(d, "2027-06");
+  const past = dashMetrics(d, items, "pessoal", "2025-08", "2026-12-10");
+  assert.equal(past.kind, "past"); assert.equal(past.ref, "2025-08-31");
+  assert.equal(past.balance, 110000); assert.equal(past.received, 10000);
+  const fut = dashMetrics(d, items, "pessoal", "2027-01", "2026-12-10");
+  assert.equal(fut.kind, "future"); assert.equal(fut.ref, "2026-12-10");
+  assert.equal(fut.balance, 115000); assert.equal(fut.received, 0); assert.equal(fut.toPay, 3000);
+  assert.equal(fut.forecast, 112000);
 });
 
 console.log(`\n${n} testes passaram`);

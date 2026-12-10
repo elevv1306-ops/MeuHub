@@ -12,11 +12,10 @@ import { toCSV, buildPDF } from "../core/exporters";
 import { saveFile } from "./download";
 
 export function ReportsPage() {
-  const { data, items, view: gview, month, today, minMonth, toast } = useApp();
+  const { data, items, view, setView, month, today, minMonth, toast } = useApp();
   const cur = monthOf(today);
   const [from, setFrom] = useState(addMonths(month, -5));
   const [to, setTo] = useState(month);
-  const [view, setView] = useState<ProfileView>(gview);
   const [cat, setCat] = useState("");
   const [fallback, setFallback] = useState<string | null>(null);
   const colors = data.settings.chartColors;
@@ -78,7 +77,7 @@ export function ReportsPage() {
   };
   const exportPDF = async () => {
     const pdf = buildPDF({
-      title: "ELEV HUB — Relatório financeiro", subtitle: `${periodLabel} · ${PROFILE_LABEL[view]}${cat ? ` · ${cat}` : ""} · gerado em ${formatDateBR(today)}`, color: data.settings.primary,
+      title: "Criô — Relatório financeiro", subtitle: `${periodLabel} · ${PROFILE_LABEL[view]}${cat ? ` · ${cat}` : ""} · gerado em ${formatDateBR(today)}`, color: data.settings.primary,
       summary: [["Receitas no período", formatBRL(tot.inc)], ["Despesas no período", formatBRL(tot.exp)], ["Resultado previsto", formatBRL(tot.res)], ["Saldo atual", formatBRL(monthMetrics(data, items, view, cur, today).balanceNow)], ["Despesas fixas", formatBRL(fixed)], ["Despesas variáveis", formatBRL(variable)]],
       tables: [
         { heading: "Resumo mensal", columns: ["Mês", "Receitas", "Despesas", "Resultado", "Saldo"], widths: [2, 1.4, 1.4, 1.4, 1.4], align: ["l", "r", "r", "r", "r"], rows: metrics.map((x, i) => [monthLabel(x.mk), formatBRL(x.incomeTotal), formatBRL(x.expenseTotal), formatBRL(x.resultForecast), formatBRL(balances[i])]) },
@@ -93,7 +92,7 @@ export function ReportsPage() {
 
   return (
     <div className="page">
-      <div className="page-head"><div><h2>Relatórios</h2><p className="muted small">{periodLabel} · {PROFILE_LABEL[view]}</p></div>
+      <div className="page-head"><div><h2 className="sr-only">Relatórios</h2><p className="muted small">{periodLabel} · {PROFILE_LABEL[view]}</p></div>
         <div className="row gap wrap">
           <Button icon={<LuDownload />} onClick={exportCSV}>CSV lançamentos</Button>
           <Button icon={<LuDownload />} onClick={exportSummaryCSV}>CSV resumo</Button>
@@ -102,7 +101,7 @@ export function ReportsPage() {
       <div className="filters panel">
         <label className="inline">De <Select value={from} onChange={setFrom} options={monthOpts} /></label>
         <label className="inline">Até <Select value={to} onChange={setTo} options={monthOpts} /></label>
-        <Segmented size="sm" value={view} onChange={setView} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "ELEV" }, { value: "geral", label: "Geral" }]} />
+        <Segmented size="sm" value={view} onChange={setView} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "Criô" }, { value: "geral", label: "Visão geral" }]} />
         <Select value={cat} onChange={setCat} placeholder="Todas as categorias" options={allCats} />
         <div className="row gap">{[3, 6, 12].map((n) => <Button key={n} size="xs" variant="ghost" onClick={() => { setFrom(addMonths(month, -(n - 1))); setTo(month); }}>{n} meses</Button>)}<Button size="xs" variant="ghost" onClick={() => { setFrom(`${month.slice(0, 4)}-01`); setTo(`${month.slice(0, 4)}-12`); }}>Ano {month.slice(0, 4)}</Button></div>
       </div>

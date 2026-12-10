@@ -81,7 +81,7 @@ ACT.pContract=el=>{const p=S.proposals.find(x=>x.id===el.dataset.id);if(!p.clien
   $('[data-ok]',m).onclick=()=>{const tpl=S.templates.find(x=>x.id===vals(m).t);m.close();make(tpl)}};
 /* ---------- Documento ---------- */
 function paperHTML(p){const co=S.settings.company,t=pTotals(p),c=client(p.clientId),u=fileUrl(co.logo||S.settings.logo);const who=c?{n:c.name,l:c.legal,e:c.email,ph:c.phone}:{n:p.prospect?.company||p.prospect?.name,l:p.prospect?.company?p.prospect?.name:'',e:p.prospect?.email,ph:p.prospect?.phone};
-  return `<div class="pp-band"><div class="row" style="gap:10px">${u?`<img src="${esc(u)}" alt="" class="pp-logo">`:`<span class="pp-mark">${LOGO}</span>`}<b>${esc(co.trade||'ELEV')}</b></div><span>PROPOSTA COMERCIAL</span></div>
+  return `<div class="pp-band"><div class="row" style="gap:10px">${u?`<img src="${esc(u)}" alt="" class="pp-logo">`:`<span class="pp-mark">${LOGO}</span>`}<b>${esc(co.trade||'Criô')}</b></div><span>PROPOSTA COMERCIAL</span></div>
   <div class="pp-body"><h4>${esc(p.title||'Proposta comercial')}</h4><div class="pp-meta"><div><span>Para</span><b>${esc(who.n||'—')}</b>${who.l?`<i>${esc(who.l)}</i>`:''}</div><div><span>Emissão</span><b>${fmtD(dkey(p.createdAt))}</b></div><div><span>Validade</span><b>${fmtD(p.valid)}</b></div></div>
   ${p.intro?`<div class="pp-sec"><span>Apresentação</span><p>${esc(p.intro)}</p></div>`:''}${p.scope?`<div class="pp-sec"><span>Escopo</span><p>${esc(p.scope)}</p></div>`:''}
   <div class="pp-sec"><span>Investimento</span><table>${(p.items||[]).map(i=>`<tr><td>${esc(i.name||'—')}${i.desc?`<i>${esc(i.desc)}</i>`:''}</td><td>${i.qty??1}×</td><td>${brl((i.qty||0)*(i.price||0))}${i.rec==='mensal'?'<i>/mês</i>':''}</td></tr>`).join('')||'<tr><td colspan="3"><i>Nenhum item</i></td></tr>'}</table>
@@ -97,7 +97,7 @@ async function pPdf(p){let lib;try{lib=await loadJsPDF()}catch(e){toast('Não fo
   const acc=S.settings.accent,deep=S.settings.deep;const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
   doc.setFillColor(...hx('#06130D'));doc.rect(0,0,W,44,'F');doc.setFillColor(...hx(deep));doc.circle(W-10,-6,48,'F');doc.setFillColor(...hx(acc));doc.rect(0,44,W,1.2,'F');
   const lg=fileUrl(co.logo||S.settings.logo);const im=lg?await imgData(lg):null;let lx=M;if(im){try{doc.addImage(im.d,im.t,M,12,18,18);lx=M+23}catch(e){}}
-  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(co.trade||'ELEV',lx,22);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(acc));doc.text('PROPOSTA COMERCIAL',lx,28);
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(co.trade||'Criô',lx,22);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(acc));doc.text('PROPOSTA COMERCIAL',lx,28);
   doc.setTextColor(200,215,208);doc.setFontSize(8.5);doc.text([fmtD(dkey(p.createdAt)),'Válida até '+fmtD(p.valid)],W-M,20,{align:'right'});
   y=58;doc.setTextColor(12,22,18);doc.setFont('helvetica','bold');doc.setFontSize(16);const tl=doc.splitTextToSize(p.title||'Proposta comercial',W-2*M);doc.text(tl,M,y);y+=tl.length*7+3;
   const who=c?[c.name,c.legal,c.email,c.phone]:[p.prospect?.company||p.prospect?.name,p.prospect?.company?p.prospect?.name:'',p.prospect?.email,p.prospect?.phone];
@@ -113,5 +113,5 @@ async function pPdf(p){let lib;try{lib=await loadJsPDF()}catch(e){toast('Não fo
   if(t.disc)row('Subtotal',brl(t.sub));if(t.disc)row('Desconto','− '+brl(t.disc));row('Total',brl(t.tot),true);if(t.mon)row('Recorrente',brl(t.mon)+'/mês');if(p.installments>1&&t.once)row('Parcelamento',p.installments+'x de '+brl(t.once/p.installments));y+=6;
   sec('Condições de pagamento',p.payTerms);sec('Observações',p.notes);
   const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130,145,138);doc.text([co.legal||co.trade,co.doc,co.email,co.phone,co.site].filter(Boolean).join('  ·  '),M,290);doc.text(i+'/'+pages,W-M,290,{align:'right'})}
-  const name=('Proposta '+(pName(p)||p.title||'ELEV')).replace(/[\\/:*?"<>|]/g,'').slice(0,80)+'.pdf';
+  const name=('Proposta '+(pName(p)||p.title||'Criô')).replace(/[\\/:*?"<>|]/g,'').slice(0,80)+'.pdf';
   await saveDownload(name,doc.output('blob'))}

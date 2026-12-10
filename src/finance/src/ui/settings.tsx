@@ -73,7 +73,7 @@ function InitialBalance({ p }: { p: Profile }) {
   };
   return (
     <div className="grid3 align-end">
-      <Field label={`Saldo inicial — ${p === "elev" ? "ELEV" : "Pessoal"}`}><MoneyInput value={v} onChange={setV} /></Field>
+      <Field label={`Saldo inicial — ${p === "elev" ? "Criô" : "Pessoal"}`}><MoneyInput value={v} onChange={setV} /></Field>
       <Field label="Saldo em (data)" hint="Movimentos anteriores a esta data não alteram o saldo"><input type="date" value={d} onChange={(e) => setD(e.target.value)} /></Field>
       <Button variant={dirty ? "primary" : "default"} disabled={!dirty} onClick={save} icon={<LuCheck />}>Salvar</Button>
     </div>
@@ -86,7 +86,7 @@ function Financial() {
     <div className="stack">
       <section>
         <h4>Aparência</h4>
-        <div className="note soft"><LuPalette /> <span>Cores, degradês, tema, tipografia, arredondamento e densidade do Financeiro seguem as <b>Configurações do ELEV HUB</b>. <button className="link" onClick={() => { location.hash = "#ajustes"; }}>Abrir aparência do HUB</button></span></div>
+        <div className="note soft"><LuPalette /> <span>Cores, degradês, tema, tipografia, arredondamento e densidade do Financeiro seguem as <b>Configurações do HUB</b>. <button className="link" onClick={() => { location.hash = "#ajustes"; }}>Abrir aparência do HUB</button></span></div>
       </section>
       <section>
         <h4>Moeda e formato</h4>
@@ -100,7 +100,7 @@ function Financial() {
       </section>
       <section>
         <h4>Perfil exibido ao abrir</h4>
-        <Segmented value={s.defaultProfile} onChange={(v) => set({ defaultProfile: v })} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "ELEV" }, { value: "geral", label: "Visão geral" }]} />
+        <Segmented value={s.defaultProfile} onChange={(v) => set({ defaultProfile: v })} options={[{ value: "pessoal", label: "Pessoal" }, { value: "elev", label: "Criô" }, { value: "geral", label: "Visão geral" }]} />
       </section>
       <section><h4>Categorias de receita</h4><ListEditor items={s.incomeCategories} onChange={(v) => set({ incomeCategories: v })} /></section>
       <section><h4>Categorias de despesa</h4><ListEditor items={s.expenseCategories} onChange={(v) => set({ expenseCategories: v })} /></section>
@@ -155,7 +155,7 @@ function DataTab() {
       else { const r = mergeData(cur, inc); replaceAll(r.data, `${r.added} registros importados, ${r.skipped} já existiam (ignorados)`); }
       setCheck(null);
     };
-    if (mode === "replace" && !isEmptyData(realData())) open({ kind: "confirm", title: "Substituir todos os dados?", message: "Tudo o que está salvo agora será trocado pelo conteúdo do backup. Antes disso, o ELEV HUB grava uma cópia de segurança dos dados atuais, que você pode baixar ou restaurar nesta tela.", danger: true, confirmLabel: "Substituir", onConfirm: () => { void run(); } });
+    if (mode === "replace" && !isEmptyData(realData())) open({ kind: "confirm", title: "Substituir todos os dados?", message: "Tudo o que está salvo agora será trocado pelo conteúdo do backup. Antes disso, o HUB grava uma cópia de segurança dos dados atuais, que você pode baixar ou restaurar nesta tela.", danger: true, confirmLabel: "Substituir", onConfirm: () => { void run(); } });
     else void run();
   };
 

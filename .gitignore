@@ -3,3 +3,5 @@ node_modules/
 *.log
 # Nunca versionar backups com dados financeiros reais
 *backup*.json
+# Pasta de revisão local (não publicar)
+revisao/

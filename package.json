@@ -2,11 +2,11 @@
   "name": "meuhub",
   "version": "1.0.0",
   "private": true,
-  "description": "ELEV HUB — central de gestão da agência ELEV (com o ELEV FINANCE integrado)",
+  "description": "Criô HUB — central de gestão da agência Criô (com o Financeiro integrado)",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "tsx src/finance/test/engine.test.ts && tsx src/finance/test/importer.test.ts"
+    "test": "tsx src/finance/test/engine.test.ts && tsx src/finance/test/billing.test.ts && tsx src/finance/test/importer.test.ts"
   },
   "dependencies": {
     "react": "19.2.8",
