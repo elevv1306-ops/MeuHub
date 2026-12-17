@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "tsx src/finance/test/engine.test.ts && tsx src/finance/test/billing.test.ts && tsx src/finance/test/importer.test.ts"
+    "test": "tsx src/finance/test/engine.test.ts && tsx src/finance/test/billing.test.ts && tsx src/finance/test/importer.test.ts && node src/finance/test/lembretes.test.mjs"
   },
   "dependencies": {
     "react": "19.2.8",

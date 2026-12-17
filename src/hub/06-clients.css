@@ -69,3 +69,16 @@
 .bill-more{margin-top:6px}
 .note.y{background:color-mix(in srgb,var(--warn) 14%,transparent)} .note.y .icon{color:var(--warn)}
 @media (max-width:520px){.bill-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Lembretes de pagamento */
+.lb-consent{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:var(--rs);border:1px dashed var(--line);background:var(--sub)}
+.lb-consent.ok{border-style:solid;border-color:var(--acc-soft2);background:var(--acc-soft)}
+.lb-bubble{margin-top:6px;padding:12px 14px;border-radius:14px 14px 14px 4px;background:color-mix(in srgb,#25D366 12%,var(--sub2));border:1px solid var(--line);white-space:pre-wrap;line-height:1.5;font-size:13px}
+.lb-code{margin-top:4px;padding:10px 12px;border-radius:var(--rs);background:var(--sub);border:1px solid var(--line);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.lb-res{margin-top:12px;padding:12px;border-radius:var(--rs);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 7%,transparent)}
+.lb-res.ok{border-color:var(--acc-soft2);background:var(--acc-soft)}
+.lb-checks{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.lb-ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.lb-ck .icon{flex-shrink:0;margin-top:2px}
+.lb-ck.ok .icon{color:#3DD68C}.lb-ck.no .icon{color:var(--danger)}
+.lb-h{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.lb-h .tag{flex-shrink:0}

@@ -1,4 +1,4 @@
-// Gera o index.html do ELEV HUB (arquivo único) a partir de src/.
+// Gera o index.html do Criô HUB (arquivo único) a partir de src/.
 // Uso: npm install  →  npm run build
 import { build } from "esbuild";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
@@ -25,4 +25,7 @@ const css = files.filter((f) => f.endsWith(".css")).map(read).join("");
 
 const html = read("01-head.html") + css + "</style>\n</head><body>\n<script>\n" + finJs + "</script>\n<script>\n" + js + "</script>\n</body></html>\n";
 writeFileSync("index.html", html);
+
+// 4) Regras dos lembretes de pagamento → mesma lógica para a rotina do servidor (sem tela e sem rede)
+writeFileSync("server/lembretes-whatsapp/src/core.mjs", "// GERADO por build.mjs a partir de src/hub/17-lembretes-core.js — não edite aqui.\n" + read("17-lembretes-core.js") + "\nexport default LB;\n");
 console.log(`index.html gerado (${(html.length / 1024).toFixed(0)} KB)`);

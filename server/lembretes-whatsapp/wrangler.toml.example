@@ -1,0 +1,23 @@
+# Copie para wrangler.toml quando for publicar (wrangler.toml fica fora do Git).
+name = "criohub-lembretes"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "criohub-lembretes"
+database_id = "COLE-AQUI-O-ID-DO-BANCO-D1"
+
+[vars]
+SEND_ENABLED = "false"      # só mude para "true" depois de aprovar os testes
+GRAPH_VERSION = "vXX.X"     # versão atual da Graph API indicada pela Meta
+
+# Agendamento DESLIGADO. Para ligar, descomente (a cada 15 minutos):
+# [triggers]
+# crons = ["*/15 * * * *"]
+
+# Segredos (nunca neste arquivo):
+#   wrangler secret put GIST_ID
+#   wrangler secret put GIST_TOKEN
+#   wrangler secret put WA_TOKEN
+#   wrangler secret put WA_PHONE_NUMBER_ID
