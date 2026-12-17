@@ -107,6 +107,8 @@ export interface Goal {
   updatedAt: string;
 }
 
+export interface CalDotsPrefs { mode?: "status" | "type"; status?: Record<string, string>; type?: Record<string, string> }
+
 export interface Settings {
   theme: "light" | "dark";
   primary: string;
@@ -119,6 +121,8 @@ export interface Settings {
   methods: string[];
   defaultProfile: ProfileView;
   layout?: LayoutSettings;
+  /** Calendário: como colorir as bolinhas (só aparência; não muda nenhum lançamento). */
+  calDots?: CalDotsPrefs;
   listSort?: ListSort;
   accounts?: BankAccount[];
   importMemory?: Record<string, string>; // estabelecimento → categoria escolhida

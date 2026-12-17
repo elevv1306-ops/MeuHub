@@ -290,3 +290,13 @@
 @media (max-width:1280px){.fin .grid-dash>.block.kb:not(.wide){grid-column:span 4}.fin .grid-dash>.block.span-2,.fin .grid-dash>.block.span-3{grid-column:span 4}}
 @media (max-width:820px){.fin .grid-dash>.block.kb:not(.wide){grid-column:span 6!important}.fin .grid-dash .block.kb>.kpi{min-height:0}}
 @media (max-width:420px){.fin .grid-dash>.block.kb{grid-column:span 12!important}}
+/* ---- Calendário: personalizar bolinhas ---- */
+.fin .cal-legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.fin .cal-legend-row .legend{margin:0}
+.fin .cdot.lg{width:14px;height:14px;flex-shrink:0;box-shadow:0 0 0 2px var(--sub2)}
+.fin .dots-mode{display:flex;align-items:center;gap:10px}
+.fin .dots-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fin .dots-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--sub);border:1px solid var(--line)}
+.fin .dots-list input[type=color]{width:40px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--field-bd);background:var(--field);cursor:pointer}
+.fin .dots-list .icon-btn:disabled{opacity:.35;cursor:default}
+@media (max-width:640px){.fin .cal-legend-row{align-items:flex-start}.fin .cal-legend-row .btn{width:100%;justify-content:center}}

@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from "react";
-import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuTrendingUp, LuTrendingDown, LuScale, LuWallet } from "./icons";
+import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuTrendingUp, LuTrendingDown, LuScale, LuWallet, LuPalette, LuRotateCcw } from "./icons";
 import { useListSort, sortList } from "./sort";
 import { statusRank } from "./table";
 import { useApp } from "./state";
-import { Empty, ItemActions, Amount, StatusBadge, cls, Button, Progress } from "./components";
+import { Empty, ItemActions, Amount, StatusBadge, cls, Button, Progress, Modal, Segmented } from "./components";
 import { TypeIcon } from "./table";
 import { matchesProfile, dueState, monthMetrics } from "../core/engine";
 import { monthParts, daysInMonth, weekday, pad, formatDateBR, monthLabel, addMonths, monthOf, makeMonth, MONTH_NAMES } from "../core/dates";
 import { formatBRL } from "../core/money";
-import type { Item } from "../core/types";
+import type { Item, CalDotsPrefs } from "../core/types";
 
 type Kind = "income" | "fixed" | "inst" | "card" | "overdue" | "paid" | "other";
 function kindOf(it: Item, today: string): Kind {
@@ -22,6 +22,74 @@ function kindOf(it: Item, today: string): Kind {
 }
 const LABEL: Record<Kind, string> = { income: "Receitas previstas", fixed: "Contas fixas", inst: "Parcelamentos", card: "Cartão de crédito", overdue: "Atrasadas", paid: "Pagas/recebidas", other: "Outras contas" };
 
+/* ---------- Bolinhas por status (padrão) ou por tipo — só aparência ----------
+   O status vem do que o Financeiro já calcula: pago/recebido, compra no cartão ainda na fatura,
+   atrasado (dueState) ou a vencer. Compra no cartão fica "Na fatura" (azul) até a fatura ser paga,
+   mesmo depois do dia da cobrança — ela não vira uma pendência própria. */
+type StatusKey = "late" | "due" | "invoice" | "paid";
+const STATUS_ORDER: StatusKey[] = ["late", "due", "invoice", "paid"];
+const STATUS_LABEL: Record<StatusKey, string> = { paid: "Pago/Recebido", due: "A vencer", late: "Atrasado", invoice: "Na fatura" };
+const STATUS_DEFAULT: Record<StatusKey, string> = { paid: "#3DD68C", due: "#F5C451", late: "#F0525F", invoice: "#4C9AFF" };
+const TYPE_ORDER: Kind[] = ["income", "fixed", "inst", "card", "overdue", "paid", "other"];
+export function statusKeyOf(it: Item, today: string): StatusKey {
+  if (it.status === "paid" || it.pre) return "paid";
+  if (it.isCredit) return "invoice";
+  return dueState(it, today) === "overdue" ? "late" : "due";
+}
+/** Cor padrão de um tipo = a do tema (lida do CSS), para o seletor de cor começar certo. */
+function themeColorOf(k: Kind): string {
+  try {
+    const el = document.createElement("i"); el.className = `cdot k-${k}`; el.style.position = "absolute"; el.style.opacity = "0";
+    (document.querySelector(".fin") || document.body).appendChild(el);
+    const c = getComputedStyle(el).backgroundColor; el.remove();
+    const m = c.match(/\d+(\.\d+)?/g); if (!m) return "#888888";
+    return "#" + m.slice(0, 3).map((x) => Math.round(+x).toString(16).padStart(2, "0")).join("");
+  } catch { return "#888888"; }
+}
+function useDots() {
+  const { data, update, today } = useApp();
+  const p: CalDotsPrefs = data.settings.calDots || {};
+  const mode = p.mode === "type" ? "type" : "status";
+  const save = (patch: CalDotsPrefs) => update((d) => ({ ...d, settings: { ...d.settings, calDots: { ...(d.settings.calDots || {}), ...patch } } }));
+  const keyOf = (it: Item) => (mode === "status" ? statusKeyOf(it, today) : kindOf(it, today));
+  const order = (mode === "status" ? STATUS_ORDER : TYPE_ORDER) as string[];
+  const label = (k: string) => (mode === "status" ? STATUS_LABEL[k as StatusKey] : LABEL[k as Kind]);
+  const color = (k: string): string | undefined => (mode === "status" ? p.status?.[k] || STATUS_DEFAULT[k as StatusKey] : p.type?.[k]);
+  const dot = (k: string, key?: string) => <i key={key} title={label(k)} aria-label={label(k)} className={cls("cdot", mode === "type" && `k-${k}`)} style={color(k) ? { background: color(k) } : undefined} />;
+  return { p, mode, save, keyOf, order, label, color, dot };
+}
+
+function DotsModal({ onClose }: { onClose: () => void }) {
+  const { p, mode, save } = useDots();
+  const keys: string[] = mode === "status" ? STATUS_ORDER : TYPE_ORDER;
+  const cur = (k: string) => (mode === "status" ? p.status?.[k] || STATUS_DEFAULT[k as StatusKey] : p.type?.[k] || themeColorOf(k as Kind));
+  const isCustom = (k: string) => !!(mode === "status" ? p.status?.[k] : p.type?.[k]);
+  const setColor = (k: string, c: string | null) => {
+    const bag = { ...((mode === "status" ? p.status : p.type) || {}) };
+    if (c) bag[k] = c; else delete bag[k];
+    save(mode === "status" ? { status: bag } : { type: bag });
+  };
+  return (
+    <Modal title="Personalizar bolinhas" subtitle="Só muda a aparência do calendário. Nenhum lançamento é alterado." icon={<LuPalette />} onClose={onClose} width={480}
+      footer={<div className="row between" style={{ width: "100%" }}>
+        <Button variant="ghost" icon={<LuRotateCcw />} onClick={() => save(mode === "status" ? { status: {} } : { type: {} })}>Restaurar cores padrão</Button>
+        <Button onClick={onClose}>Concluir</Button></div>}>
+      <div className="dots-mode">
+        <span className="small muted">Colorir por</span>
+        <Segmented size="sm" value={mode} onChange={(v) => save({ mode: v })} options={[{ value: "status", label: "Status" }, { value: "type", label: "Tipo" }]} />
+      </div>
+      <p className="small muted" style={{ margin: "4px 0 12px" }}>{mode === "status" ? "Cada bolinha mostra a situação da movimentação. Compras no cartão ficam “Na fatura” até a fatura ser paga." : "Cada bolinha mostra o tipo da movimentação, como antes."}</p>
+      <ul className="dots-list">{keys.map((k) => (
+        <li key={k}>
+          <i className="cdot lg" style={{ background: cur(k) }} />
+          <span className="grow">{mode === "status" ? STATUS_LABEL[k as StatusKey] : LABEL[k as Kind]}{!isCustom(k) && <span className="muted small"> · padrão</span>}</span>
+          <input type="color" aria-label={`Cor de ${mode === "status" ? STATUS_LABEL[k as StatusKey] : LABEL[k as Kind]}`} value={cur(k)} onChange={(e) => setColor(k, e.target.value)} />
+          <button className="icon-btn" title="Voltar à cor padrão" aria-label="Voltar à cor padrão" disabled={!isCustom(k)} onClick={() => setColor(k, null)}><LuRotateCcw /></button>
+        </li>))}</ul>
+    </Modal>
+  );
+}
+
 export function CalendarPage() {
   const { data, items, view, month, setMonth, today } = useApp();
   const ls = useListSort();
@@ -29,6 +97,8 @@ export function CalendarPage() {
   const dim = daysInMonth(y, m);
   const first = weekday(`${month}-01`);
   const [sel, setSel] = useState<string | null>(month === today.slice(0, 7) ? today : null);
+  const dots = useDots();
+  const [dotsOpen, setDotsOpen] = useState(false);
   const byDay = useMemo(() => {
     const map = new Map<string, Item[]>();
     for (const it of items) {
@@ -62,7 +132,11 @@ export function CalendarPage() {
     <div className="page">
       <div className="page-head"><div><h2>Calendário financeiro</h2><p className="muted small">{monthLabel(month)} · clique num dia para ver e pagar as movimentações.</p></div></div>
       <CalMonthBar month={month} today={today} onChange={goMonth} />
-      <div className="legend cal-legend">{(Object.keys(LABEL) as Kind[]).map((k) => <span key={k}><i className={cls("cdot", `k-${k}`)} />{LABEL[k]}</span>)}</div>
+      <div className="cal-legend-row">
+        <div className="legend cal-legend">{dots.order.map((k) => <span key={k}>{dots.dot(k)}{dots.label(k)}</span>)}</div>
+        <Button size="sm" variant="ghost" icon={<LuPalette />} onClick={() => setDotsOpen(true)}>Personalizar bolinhas</Button>
+      </div>
+      {dotsOpen && <DotsModal onClose={() => setDotsOpen(false)} />}
       <div className="cal-wrap">
         <section className="panel cal">
           <div className="cal-grid head">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => <div key={d}>{d}</div>)}</div>
@@ -70,13 +144,14 @@ export function CalendarPage() {
             {cells.map((d, i) => {
               if (!d) return <div key={"e" + i} className="cal-cell empty" />;
               const its = byDay.get(d) || [];
-              const kinds = [...new Set(its.map((it) => kindOf(it, today)))];
+              const present = new Set(its.map((it) => dots.keyOf(it)));
+              const kinds = dots.order.filter((k) => present.has(k));
               const tin = its.filter((it) => it.type === "income").reduce((s, it) => s + it.amountCents, 0);
               const tout = its.filter((it) => it.type !== "income").reduce((s, it) => s + it.amountCents, 0);
               return (
                 <button key={d} className={cls("cal-cell", d === today && "today", d === selected && "sel", its.length && "has")} onClick={() => setSel(d)}>
                   <span className="cal-day">{Number(d.slice(8))}</span>
-                  <span className="cal-dots">{kinds.map((k) => <i key={k} className={cls("cdot", `k-${k}`)} />)}</span>
+                  <span className="cal-dots">{kinds.map((k) => dots.dot(k, k))}</span>
                   {tin > 0 && <span className="cal-amt pos">+{formatBRL(tin).replace("R$", "").trim()}</span>}
                   {tout > 0 && <span className="cal-amt neg">−{formatBRL(tout).replace("R$", "").trim()}</span>}
                 </button>
@@ -97,7 +172,7 @@ export function CalendarPage() {
             <ul className="day-list">{list.map((it) => (
               <li key={it.key}>
                 <div className="row gap align-center"><TypeIcon it={it} /><div className="grow minw0"><div className="ellipsis">{it.description}</div><div className="small muted">{it.category}</div></div><Amount item={it} /></div>
-                <div className="row between align-center"><StatusBadge item={it} /><ItemActions item={it} compact /></div>
+                <div className="row between align-center"><span className="row gap align-center">{dots.dot(dots.keyOf(it))}{statusKeyOf(it, today) === "invoice" ? <span className="badge badge-info">Na fatura</span> : <StatusBadge item={it} />}</span><ItemActions item={it} compact /></div>
               </li>
             ))}</ul>
           )}
