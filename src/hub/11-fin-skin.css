@@ -300,3 +300,14 @@
 .fin .dots-list input[type=color]{width:40px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--field-bd);background:var(--field);cursor:pointer}
 .fin .dots-list .icon-btn:disabled{opacity:.35;cursor:default}
 @media (max-width:640px){.fin .cal-legend-row{align-items:flex-start}.fin .cal-legend-row .btn{width:100%;justify-content:center}}
+/* Calendário: cores dos valores */
+.fin .val-legend{display:inline-flex;gap:12px;margin-left:6px;padding-left:12px;border-left:1px solid var(--line);font-weight:650}
+.fin .val-preview{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:132px;padding:10px 12px;margin:0 0 12px;border-radius:14px;background:var(--sub);border:1px solid var(--line)}
+.fin .val-preview .vp-day{font-weight:700;font-size:13px;margin-bottom:4px}
+.fin .val-preview .cal-amt{display:block!important}
+.fin .val-row{flex-direction:column;align-items:stretch!important}
+.fin .val-row .hex-in{width:92px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--field-bd);background:var(--field);color:var(--ink);font:600 12px/1 ui-monospace,monospace;text-transform:uppercase}
+.fin .swatches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fin .swatches .sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.fin .swatches .sw.on{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:640px){.fin .val-legend{margin-left:0;padding-left:0;border-left:0;flex-basis:100%}}

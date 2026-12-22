@@ -107,6 +107,8 @@ export interface Goal {
   updatedAt: string;
 }
 
+/** Cores dos valores dentro dos dias do Calendário (só aparência). */
+export interface CalValuesPrefs { income?: string; expense?: string; card?: string }
 export interface CalDotsPrefs { mode?: "status" | "type"; status?: Record<string, string>; type?: Record<string, string> }
 
 export interface Settings {
@@ -123,6 +125,8 @@ export interface Settings {
   layout?: LayoutSettings;
   /** Calendário: como colorir as bolinhas (só aparência; não muda nenhum lançamento). */
   calDots?: CalDotsPrefs;
+  /** Calendário: cor dos valores de entradas, saídas e cartão (só aparência; independente das bolinhas). */
+  calValues?: CalValuesPrefs;
   listSort?: ListSort;
   accounts?: BankAccount[];
   importMemory?: Record<string, string>; // estabelecimento → categoria escolhida

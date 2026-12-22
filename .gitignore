@@ -5,3 +5,8 @@ node_modules/
 *backup*.json
 # Pasta de revisão local (não publicar)
 revisao/
+# Configuração local do servidor de lembretes (pode conter IDs da conta)
+server/lembretes-whatsapp/wrangler.toml
+server/lembretes-whatsapp/.dev.vars
+server/criohub-api/wrangler.toml
+server/criohub-api/.dev.vars

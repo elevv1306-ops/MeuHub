@@ -1,0 +1,35 @@
+/* ===== Personalizar layout (todas as páginas) — mesmo padrão do Financeiro ===== */
+.lyb{min-width:0;display:flex;flex-direction:column}
+.lyb>.lyb-in{min-width:0;display:flex;flex-direction:column;flex:1 1 auto}
+.lyb>.lyb-in>*{flex:1 1 auto}
+.ly-h-sm>.lyb-in>*{max-height:340px;overflow:auto}
+.ly-h-lg>.lyb-in>*{min-height:560px}
+.ly-editing .lyb.editing{outline:2px dashed var(--acc-soft2,rgba(241,233,213,.45));outline-offset:4px;border-radius:var(--radius)}
+.ly-editing .lyb.editing>.lyb-in{pointer-events:none;user-select:none;-webkit-user-select:none;opacity:.9}
+.ly-editing .lyb.ly-dragging{opacity:.45}
+.ly-editing .lyb.ly-target{outline-style:solid;outline-color:var(--accent)}
+.ly-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:var(--glass,var(--card));backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.ly-title{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 6px;margin:-4px -6px;border-radius:7px}
+.ly-title:active{cursor:grabbing;background:var(--acc-soft)}
+.ly-title svg{color:var(--muted)}
+.ly-row{display:flex;gap:6px;flex-wrap:wrap}
+.ly-group{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:var(--sub);border:1px solid var(--line)}
+.ly-group button{border:0;background:transparent;min-width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer}
+.ly-group button:hover:not(:disabled){background:var(--acc-soft);color:var(--acc-ink,var(--ink))}
+.ly-group button.on{background:var(--accent);color:var(--on-accent,#0b0b0b)}
+.ly-group button:disabled{opacity:.35;cursor:not-allowed}
+.ly-val{font-size:12px;font-weight:700;min-width:40px;text-align:center}
+.ly-bar{border:1px solid var(--acc-soft2,var(--line));border-radius:var(--radius);padding:12px 14px;margin-bottom:var(--gap);background:var(--glass,var(--card));backdrop-filter:blur(14px)}
+.ly-bar-main{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ly-bar-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--acc-soft);color:var(--accent);flex:none}
+.ly-hidden{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ly-tab{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:10px;background:var(--sub);border:1px solid var(--line);font-size:12.5px}
+.ly-tab b{padding:0 6px}
+.ly-tab.off b{opacity:.45;text-decoration:line-through}
+.ly-tab button{border:0;background:transparent;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--ink2);cursor:pointer}
+.ly-tab button:disabled{opacity:.3;cursor:not-allowed}
+.ly-tab button:hover:not(:disabled){background:var(--acc-soft)}
+/* Calendário: a coluna lateral fixa só faz sentido na largura padrão */
+.ly-grid .cal-side{position:static}
+@media (max-width:760px){.ly-group.ly-w{display:none}.ly-tools{flex-direction:column;align-items:stretch}.ly-title{margin:0}.ly-bar-main>.grow{flex:1 1 calc(100% - 52px)}.ly-bar-main>.btn{flex:1;justify-content:center}.ly-h-lg>.lyb-in>*{min-height:0}}
+@media (max-width:600px){.hide-sm{display:none}}

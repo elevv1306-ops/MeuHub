@@ -1,0 +1,19 @@
+CRIÔ HUB — ATUALIZAÇÃO GERAL (sincronização global, Trello global, cores dos valores, layout em todas as páginas, Lembretes do iPhone)
+Inclui também a "Personalização das bolinhas" (ainda não publicada).
+
+Como aplicar: copie o conteúdo desta pasta MeuHub para a raiz do repositório (substituindo os arquivos), confira no
+GitHub Desktop e faça commit/push. Não há pacote novo para instalar e nenhuma configuração de conexão existente muda.
+
+MODIFICADOS
+  index.html (gerado) · build.mjs · package.json · .gitignore
+  src/hub/10-core.js · 11-store.js · 11-fin-skin.css · 20-home.js · 30-content.js · 35-trello.js · 40-calendar.js
+  src/hub/50-clients.js · 60-proposals.js · 70-finance-hours.js · 80-settings.js · 99-boot.js
+  src/finance/src/core/storage.ts · types.ts · src/finance/src/ui/calendar.tsx · components.tsx
+ADICIONADOS
+  src/hub/09b-layout.css · 14-merge-core.js · 14-sync.js · 18-layout.js · 19-ios-core.js · 38-server.js
+  src/finance/test/merge.test.mjs · ios.test.mjs
+  server/criohub-api/ (README.md, wrangler.toml.example, src/worker.js, src/ios.mjs gerado)
+
+Nenhuma credencial, token, chave ou dado real está neste pacote. Os testes usam só dados fictícios.
+O servidor (server/criohub-api) é opcional e gratuito: só é necessário para o Trello em todos os aparelhos e os
+Lembretes do iPhone. Passo a passo em server/criohub-api/README.md.

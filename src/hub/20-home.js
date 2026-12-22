@@ -1,28 +1,15 @@
 /* ================= INÍCIO ================= */
-let homeEdit=false,homeDay=null;
+let homeDay=null;
 PAGES.inicio={render(){
   const td=today(),pr=S.settings.profile,first=(pr.name||'').trim().split(' ')[0];
-  const L=S.layout.home;
-  const blocks=L.filter(b=>b.on&&HOME_BLOCKS[b.id]).map(b=>`<section class="hb s${b.span} ${homeEdit?'editing':''}" data-block="${b.id}" ${homeEdit?'draggable="true"':''}>${homeEdit?editBar(b):''}${HB[b.id]()}</section>`).join('');
-  const hidden=L.filter(b=>!b.on);
+  const map={};for(const id of Object.keys(HOME_BLOCKS))map[id]=HB[id];
   return phead(`${ic('cal','sm')}<span>${DSL[dow(td)]}, ${fmtDL(td)}</span>`,`${greet()}${first?', '+esc(first):''}.`,
-    homeEdit?`<button class="btn ghost" data-a="homeReset">${ic('refresh','sm')}Restaurar padrão</button><button class="btn pri" data-a="homeEdit">${ic('check','sm')}Concluir</button>`
-    :`<button class="btn" data-a="taskNew">${ic('checksq','sm')}Nova tarefa</button><button class="btn" data-a="noteNew">${ic('note','sm')}Novo post-it</button><button class="btn ghost icon-only" data-a="homeEdit" title="Personalizar tela inicial" aria-label="Personalizar">${ic('layout')}</button>`)
-  +(homeEdit?`<div class="note g" style="margin-bottom:16px">${ic('info','sm')}<span>Arraste os blocos para reorganizar, escolha a largura e oculte o que não usar. ${hidden.length?'Blocos ocultos: '+hidden.map(b=>`<button class="chip" data-a="homeShow" data-id="${b.id}">${ic('plus','sm')}${HOME_BLOCKS[b.id]}</button>`).join(' '):''}</span></div>`:'')
-  +`<div class="grid home-grid">${blocks||`<div class="card s12">${empty('layout','Todos os blocos estão ocultos','Use “Personalizar” para exibir os blocos.')}</div>`}</div>`},
-mount(){if(homeEdit)dndBlocks();dndList('#task-list','[data-task]',ids=>{const o={};ids.forEach((id,i)=>o[id]=i);S.tasks.forEach(t=>{if(o[t.id]!=null)t.order=o[t.id]});save('tasks')});
+    LY.edit==='inicio'?'':`<button class="btn" data-a="taskNew">${ic('checksq','sm')}Nova tarefa</button><button class="btn" data-a="noteNew">${ic('note','sm')}Novo post-it</button>${lyBtn('inicio')}`)
+  +lyGrid('inicio',map,'home-grid')},
+mount(){dndList('#task-list','[data-task]',ids=>{const o={};ids.forEach((id,i)=>o[id]=i);S.tasks.forEach(t=>{if(o[t.id]!=null)t.order=o[t.id]});save('tasks')});
   dndList('#notes-grid','[data-note]',ids=>{const o={};ids.forEach((id,i)=>o[id]=i);S.notes.forEach(n=>{if(o[n.id]!=null)n.order=o[n.id]});save('notes')})}};
 const SPANS=[[4,'P'],[6,'M'],[8,'G'],[12,'XG']];
-const editBar=b=>`<div class="hb-edit"><span class="row small">${ic('grip','sm')}<b>${HOME_BLOCKS[b.id]}</b></span><span class="row"><span class="seg">${SPANS.map(([v,l])=>`<button class="${b.span===v?'on':''}" data-a="homeSpan" data-id="${b.id}" data-v="${v}">${l}</button>`).join('')}</span><button class="btn xs icon-only" data-a="homeHide" data-id="${b.id}" title="Ocultar">${ic('eyeoff','sm')}</button></span></div>`;
-ACT.homeEdit=()=>{homeEdit=!homeEdit;render()};
-ACT.homeSpan=el=>{const b=S.layout.home.find(x=>x.id===el.dataset.id);b.span=+el.dataset.v;save('layout');render()};
-ACT.homeHide=el=>{S.layout.home.find(x=>x.id===el.dataset.id).on=false;save('layout');render()};
-ACT.homeShow=el=>{S.layout.home.find(x=>x.id===el.dataset.id).on=true;save('layout');render()};
-ACT.homeReset=async()=>{if(!await confirmDlg('Restaurar a tela inicial?','A ordem, os tamanhos e a visibilidade dos blocos voltam ao padrão. Nenhum dado é excluído.',{ok:'Restaurar',danger:false}))return;S.layout=defaults().layout;save('layout');render();toast('Tela inicial restaurada')};
-function dndBlocks(){const g=$('.home-grid');let drag=null;
-  g.addEventListener('dragstart',e=>{drag=e.target.closest('[data-block]');if(!drag)return;drag.classList.add('drag-ghost');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',drag.dataset.block)}catch(_){}});
-  g.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();const over=e.target.closest('[data-block]');if(!over||over===drag)return;const r=over.getBoundingClientRect();const after=(e.clientY-r.top)>r.height/2||(e.clientX-r.left)>r.width*.6;over.parentNode.insertBefore(drag,after?over.nextSibling:over)});
-  g.addEventListener('dragend',()=>{if(!drag)return;drag.classList.remove('drag-ghost');const order=$$('[data-block]',g).map(x=>x.dataset.block);S.layout.home.sort((a,b)=>{const ia=order.indexOf(a.id),ib=order.indexOf(b.id);return(ia<0?99:ia)-(ib<0?99:ib)});drag=null;save('layout')})}
+ACT.homeEdit=()=>{LY.edit=LY.edit==='inicio'?null:'inicio';render()};
 function dndList(sel,itemSel,done){const box=$(sel);if(!box)return;let drag=null;
   box.addEventListener('dragstart',e=>{drag=e.target.closest(itemSel);if(!drag||e.target.closest('input,button:not([data-grip])'))return;drag.classList.add('drag-ghost');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','x')}catch(_){}});
   box.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();const over=e.target.closest(itemSel);if(!over||over===drag||over.parentNode!==drag.parentNode)return;const r=over.getBoundingClientRect();const horiz=getComputedStyle(box).display==='grid'&&box.offsetWidth>r.width*1.5;const after=horiz?(e.clientX-r.left)>r.width/2:(e.clientY-r.top)>r.height/2;over.parentNode.insertBefore(drag,after?over.nextSibling:over)});

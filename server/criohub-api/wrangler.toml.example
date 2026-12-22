@@ -1,0 +1,18 @@
+# Copie para wrangler.toml antes de publicar (wrangler.toml fica fora do Git).
+name = "criohub-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Armazenamento das credenciais do Trello e da chave do atalho (gratuito).
+# Crie com:  npx wrangler kv namespace create KV   e cole o id abaixo.
+[[kv_namespaces]]
+binding = "KV"
+id = "COLE-AQUI-O-ID-DO-KV"
+
+[vars]
+OWNER_LOGIN = "SEU-USUARIO-DO-GITHUB"                 # só esta conta do GitHub pode usar o servidor
+ALLOWED_ORIGIN = "https://elevv1306-ops.github.io"    # endereço do HUB (sem barra no fim)
+
+# Segredos (nunca neste arquivo, nunca no chat):
+#   npx wrangler secret put GIST_ID      → id do Gist "ELEV FINANCE — dados (não apagar)"
+#   npx wrangler secret put GIST_TOKEN   → token do GitHub só com permissão de Gist, exclusivo do servidor

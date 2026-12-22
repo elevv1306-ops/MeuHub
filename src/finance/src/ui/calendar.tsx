@@ -8,7 +8,7 @@ import { TypeIcon } from "./table";
 import { matchesProfile, dueState, monthMetrics } from "../core/engine";
 import { monthParts, daysInMonth, weekday, pad, formatDateBR, monthLabel, addMonths, monthOf, makeMonth, MONTH_NAMES } from "../core/dates";
 import { formatBRL } from "../core/money";
-import type { Item, CalDotsPrefs } from "../core/types";
+import type { CalValuesPrefs, Item, CalDotsPrefs } from "../core/types";
 
 type Kind = "income" | "fixed" | "inst" | "card" | "overdue" | "paid" | "other";
 function kindOf(it: Item, today: string): Kind {
@@ -59,7 +59,59 @@ function useDots() {
   return { p, mode, save, keyOf, order, label, color, dot };
 }
 
-function DotsModal({ onClose }: { onClose: () => void }) {
+/* ---- Cores dos valores nos dias (independente das bolinhas) ----
+   Entradas/recebimentos, saídas/despesas comuns e cartão de crédito (compras no cartão, pelo vínculo real com o cartão).
+   Só aparência: nenhum cálculo muda e a fatura continua fora do calendário (não conta duas vezes). */
+type ValKey = "income" | "expense" | "card";
+const VAL_ORDER: ValKey[] = ["income", "expense", "card"];
+const VAL_LABEL: Record<ValKey, string> = { income: "Entradas e recebimentos", expense: "Saídas e despesas comuns", card: "Cartão de crédito" };
+const VAL_SHORT: Record<ValKey, string> = { income: "Entradas", expense: "Saídas", card: "Cartão" };
+const VAL_DEFAULT: Record<ValKey, string> = { income: "#3DD68C", expense: "#F0525F", card: "#4C9AFF" };
+const VAL_PRESETS = ["#3DD68C", "#F0525F", "#4C9AFF", "#FFFFFF", "#F1E9D5", "#C9D6EA", "#F5C451", "#FF8A3D", "#C4A6FF", "#9AA8A1"];
+const HEX = /^#[0-9a-f]{6}$/i;
+function useValColors() {
+  const { data, update } = useApp();
+  const p: CalValuesPrefs = data.settings.calValues || {};
+  const color = (k: ValKey) => (p[k] && HEX.test(p[k]!) ? p[k]! : VAL_DEFAULT[k]);
+  const set = (k: ValKey, c: string | null) => update((d) => { const bag: CalValuesPrefs = { ...(d.settings.calValues || {}) }; if (c) bag[k] = c.toUpperCase(); else delete bag[k]; return { ...d, settings: { ...d.settings, calValues: bag } }; });
+  const reset = () => update((d) => ({ ...d, settings: { ...d.settings, calValues: {} } }));
+  return { p, color, set, reset };
+}
+function ValRow({ k }: { k: ValKey }) {
+  const { p, color, set } = useValColors();
+  const cur = color(k);
+  const [hex, setHex] = useState(cur);
+  React.useEffect(() => setHex(cur), [cur]);
+  const commit = (el: HTMLInputElement) => { let x = el.value.trim(); if (x && x[0] !== "#") x = "#" + x; if (HEX.test(x)) set(k, x); else { el.value = cur; setHex(cur); } };
+  return (
+    <li className="val-row">
+      <div className="row between align-center" style={{ width: "100%", gap: 10 }}>
+        <span className="grow"><b className="small">{VAL_LABEL[k]}</b>{!p[k] && <span className="muted small"> · padrão</span>}</span>
+        <input type="color" aria-label={`Cor de ${VAL_LABEL[k]}`} value={cur.toLowerCase()} onChange={(e) => set(k, e.target.value)} />
+        <input className="hex-in" aria-label={`Código HEX de ${VAL_LABEL[k]}`} value={hex} maxLength={7} onChange={(e) => setHex(e.target.value)} onBlur={(e) => commit(e.target)} onKeyDown={(e) => { if (e.key === "Enter") commit(e.target as HTMLInputElement); }} />
+        <button className="icon-btn" title="Voltar à cor padrão" aria-label="Voltar à cor padrão" disabled={!p[k]} onClick={() => set(k, null)}><LuRotateCcw /></button>
+      </div>
+      <div className="swatches" role="group" aria-label={`Cores prontas para ${VAL_LABEL[k]}`}>{VAL_PRESETS.map((c) => <button key={c} className={cls("sw", cur.toUpperCase() === c && "on")} style={{ background: c }} title={c} aria-label={c} onClick={() => set(k, c)} />)}</div>
+    </li>
+  );
+}
+function ValuesTab() {
+  const { color } = useValColors();
+  return (
+    <>
+      <p className="small muted" style={{ margin: "0 0 10px" }}>Cor dos números dentro de cada dia. Quando houver entradas, despesas e cartão no mesmo dia, cada um aparece separado na sua cor. Não muda nenhum cálculo.</p>
+      <div className="val-preview" aria-label="Pré-visualização">
+        <span className="vp-day">5</span>
+        <span className="cal-amt" style={{ color: color("income") }}>+500,00</span>
+        <span className="cal-amt" style={{ color: color("expense") }}>−178,95</span>
+        <span className="cal-amt" style={{ color: color("card") }}>−34,85</span>
+      </div>
+      <ul className="dots-list">{VAL_ORDER.map((k) => <ValRow key={k} k={k} />)}</ul>
+    </>
+  );
+}
+
+function DotsModal({ onClose, initialTab = "dots" }: { onClose: () => void; initialTab?: "dots" | "values" }) {
   const { p, mode, save } = useDots();
   const keys: string[] = mode === "status" ? STATUS_ORDER : TYPE_ORDER;
   const cur = (k: string) => (mode === "status" ? p.status?.[k] || STATUS_DEFAULT[k as StatusKey] : p.type?.[k] || themeColorOf(k as Kind));
@@ -69,11 +121,15 @@ function DotsModal({ onClose }: { onClose: () => void }) {
     if (c) bag[k] = c; else delete bag[k];
     save(mode === "status" ? { status: bag } : { type: bag });
   };
+  const vals = useValColors();
+  const [tab, setTab] = useState<"dots" | "values">(initialTab);
   return (
-    <Modal title="Personalizar bolinhas" subtitle="Só muda a aparência do calendário. Nenhum lançamento é alterado." icon={<LuPalette />} onClose={onClose} width={480}
+    <Modal title="Personalizar cores" subtitle="Só muda a aparência do calendário. Nenhum lançamento é alterado." icon={<LuPalette />} onClose={onClose} width={500}
       footer={<div className="row between" style={{ width: "100%" }}>
-        <Button variant="ghost" icon={<LuRotateCcw />} onClick={() => save(mode === "status" ? { status: {} } : { type: {} })}>Restaurar cores padrão</Button>
+        <Button variant="ghost" icon={<LuRotateCcw />} onClick={() => (tab === "values" ? vals.reset() : save(mode === "status" ? { status: {} } : { type: {} }))}>Restaurar cores padrão</Button>
         <Button onClick={onClose}>Concluir</Button></div>}>
+      <div style={{ marginBottom: 12 }}><Segmented value={tab} onChange={(v) => setTab(v as any)} options={[{ value: "dots", label: "Bolinhas" }, { value: "values", label: "Valores" }]} /></div>
+      {tab === "values" ? <ValuesTab /> : <>
       <div className="dots-mode">
         <span className="small muted">Colorir por</span>
         <Segmented size="sm" value={mode} onChange={(v) => save({ mode: v })} options={[{ value: "status", label: "Status" }, { value: "type", label: "Tipo" }]} />
@@ -86,6 +142,7 @@ function DotsModal({ onClose }: { onClose: () => void }) {
           <input type="color" aria-label={`Cor de ${mode === "status" ? STATUS_LABEL[k as StatusKey] : LABEL[k as Kind]}`} value={cur(k)} onChange={(e) => setColor(k, e.target.value)} />
           <button className="icon-btn" title="Voltar à cor padrão" aria-label="Voltar à cor padrão" disabled={!isCustom(k)} onClick={() => setColor(k, null)}><LuRotateCcw /></button>
         </li>))}</ul>
+      </>}
     </Modal>
   );
 }
@@ -98,6 +155,7 @@ export function CalendarPage() {
   const first = weekday(`${month}-01`);
   const [sel, setSel] = useState<string | null>(month === today.slice(0, 7) ? today : null);
   const dots = useDots();
+  const vc = useValColors();
   const [dotsOpen, setDotsOpen] = useState(false);
   const byDay = useMemo(() => {
     const map = new Map<string, Item[]>();
@@ -133,8 +191,9 @@ export function CalendarPage() {
       <div className="page-head"><div><h2>Calendário financeiro</h2><p className="muted small">{monthLabel(month)} · clique num dia para ver e pagar as movimentações.</p></div></div>
       <CalMonthBar month={month} today={today} onChange={goMonth} />
       <div className="cal-legend-row">
-        <div className="legend cal-legend">{dots.order.map((k) => <span key={k}>{dots.dot(k)}{dots.label(k)}</span>)}</div>
-        <Button size="sm" variant="ghost" icon={<LuPalette />} onClick={() => setDotsOpen(true)}>Personalizar bolinhas</Button>
+        <div className="legend cal-legend">{dots.order.map((k) => <span key={k}>{dots.dot(k)}{dots.label(k)}</span>)}
+          <span className="val-legend" aria-label="Cores dos valores">{VAL_ORDER.map((k) => <span key={k} style={{ color: vc.color(k) }}>{k === "income" ? "+" : "−"} {VAL_SHORT[k]}</span>)}</span></div>
+        <Button size="sm" variant="ghost" icon={<LuPalette />} onClick={() => setDotsOpen(true)}>Personalizar cores</Button>
       </div>
       {dotsOpen && <DotsModal onClose={() => setDotsOpen(false)} />}
       <div className="cal-wrap">
@@ -147,13 +206,15 @@ export function CalendarPage() {
               const present = new Set(its.map((it) => dots.keyOf(it)));
               const kinds = dots.order.filter((k) => present.has(k));
               const tin = its.filter((it) => it.type === "income").reduce((s, it) => s + it.amountCents, 0);
-              const tout = its.filter((it) => it.type !== "income").reduce((s, it) => s + it.amountCents, 0);
+              const tout = its.filter((it) => it.type !== "income" && !it.isCredit).reduce((s, it) => s + it.amountCents, 0);
+              const tcard = its.filter((it) => it.type !== "income" && it.isCredit).reduce((s, it) => s + it.amountCents, 0);
               return (
                 <button key={d} className={cls("cal-cell", d === today && "today", d === selected && "sel", its.length && "has")} onClick={() => setSel(d)}>
                   <span className="cal-day">{Number(d.slice(8))}</span>
                   <span className="cal-dots">{kinds.map((k) => dots.dot(k, k))}</span>
-                  {tin > 0 && <span className="cal-amt pos">+{formatBRL(tin).replace("R$", "").trim()}</span>}
-                  {tout > 0 && <span className="cal-amt neg">−{formatBRL(tout).replace("R$", "").trim()}</span>}
+                  {tin > 0 && <span className="cal-amt pos" title="Entradas e recebimentos" style={{ color: vc.color("income") }}>+{formatBRL(tin).replace("R$", "").trim()}</span>}
+                  {tout > 0 && <span className="cal-amt neg" title="Saídas e despesas" style={{ color: vc.color("expense") }}>−{formatBRL(tout).replace("R$", "").trim()}</span>}
+                  {tcard > 0 && <span className="cal-amt cc" title="Cartão de crédito" style={{ color: vc.color("card") }}>−{formatBRL(tcard).replace("R$", "").trim()}</span>}
                 </button>
               );
             })}
@@ -172,7 +233,7 @@ export function CalendarPage() {
             <ul className="day-list">{list.map((it) => (
               <li key={it.key}>
                 <div className="row gap align-center"><TypeIcon it={it} /><div className="grow minw0"><div className="ellipsis">{it.description}</div><div className="small muted">{it.category}</div></div><Amount item={it} /></div>
-                <div className="row between align-center"><span className="row gap align-center">{dots.dot(dots.keyOf(it))}{statusKeyOf(it, today) === "invoice" ? <span className="badge badge-info">Na fatura</span> : <StatusBadge item={it} />}</span><ItemActions item={it} compact /></div>
+                <div className="row between align-center"><span className="row gap align-center">{dots.dot(dots.keyOf(it))}<StatusBadge item={it} /></span><ItemActions item={it} compact /></div>
               </li>
             ))}</ul>
           )}

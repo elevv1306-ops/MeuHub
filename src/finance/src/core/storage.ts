@@ -67,7 +67,16 @@ export function applyChanges(d: AppData, changes: Change[], inverse = false): Ap
   const out: AppData = { ...d };
   for (const c of changes) {
     const v = inverse ? c.before : c.after;
-    if (c.sec === "settings") { out.settings = v; continue; }
+    if (c.sec === "settings") {
+      // Só os campos que mudaram: duas preferências alteradas em aparelhos diferentes não se sobrescrevem.
+      const prev: any = inverse ? c.after : c.before;
+      if (prev && v && typeof prev === "object" && typeof v === "object") {
+        const s: any = { ...((out as any).settings || {}) };
+        for (const k of new Set([...Object.keys(v), ...Object.keys(prev)])) if (json(v[k]) !== json(prev[k])) { if (v[k] === undefined) delete s[k]; else s[k] = v[k]; }
+        out.settings = s;
+      } else out.settings = v;
+      continue;
+    }
     if (c.sec === "trash") { out.trash = v || []; continue; }
     const sec = { ...(out[c.sec] as Record<string, unknown>) };
     if (v == null) delete sec[c.id!]; else sec[c.id!] = v;
@@ -325,6 +334,10 @@ export class Store {
   private gistBusy = false;
   private gistTimer: any = null;
   private gistPoll: any = null;
+  private static PENDING_KEY = "elev-finance:gist-pending";
+  /** Alterações ainda não confirmadas no GitHub ficam guardadas no aparelho: sobrevivem a recarregar ou ficar sem internet. */
+  private persistPending() { try { if (this.gistPending.length) localStorage.setItem(Store.PENDING_KEY, JSON.stringify(this.gistPending)); else localStorage.removeItem(Store.PENDING_KEY); } catch { /* ignora */ } }
+  private loadPending(): Change[] { try { const j = JSON.parse(localStorage.getItem(Store.PENDING_KEY) || "[]"); return Array.isArray(j) ? j : []; } catch { return []; } }
 
   get gistInfo() { return this.gist ? { login: this.gist.login || "", gistId: this.gist.gistId } : null; }
 
@@ -360,6 +373,16 @@ export class Store {
       this.set({ mode: "gist", verified: false, save: "offline", message: "Sem conexão com o GitHub — mostrando a última cópia deste aparelho. " + (e?.message || "") });
     }
     this.startGistPolling();
+    const pend = this.loadPending();
+    if (pend.length) {
+      // Alterações feitas antes de recarregar (ou sem internet) que ainda não chegaram ao GitHub: reaplica e envia.
+      this.gistPending = pend;
+      this.set({ save: "saving" });
+      this.scheduleGistFlush();
+      const withPend = applyChanges(this.gistData!, pend);
+      this.lastEmitted = JSON.stringify(withPend);
+      return withPend;
+    }
     this.lastEmitted = JSON.stringify(this.gistData);
     return this.gistData!;
   }
@@ -367,7 +390,8 @@ export class Store {
   private startGistPolling() {
     this.watchFocus();
     clearInterval(this.gistPoll);
-    this.gistPoll = setInterval(() => { if (document.visibilityState === "visible") this.syncNow().catch(() => {}); }, 45000);
+    this.gistPoll = setInterval(() => { if (document.visibilityState === "visible") this.syncNow().catch(() => {}); }, 20000);
+    window.addEventListener("online", () => { if (this.gist) this.syncNow().catch(() => {}); });
   }
 
   /** Conecta este aparelho ao Gist da conta (encontra o existente ou cria um). Mescla sem duplicar. */
@@ -379,7 +403,7 @@ export class Store {
     if (!created && m.added) await gistWrite(cfg, makeBackup(m.data));
     writeGistCfg(cfg);
     writeGistCache(makeBackup(m.data));
-    this.gist = cfg; this.gistData = m.data; this.gistPending = [];
+    this.gist = cfg; this.gistData = m.data; this.gistPending = []; this.persistPending();
     this.set({ mode: "gist", verified: true, save: "saved", lastSavedAt: new Date().toISOString(), lastSyncAt: new Date().toISOString(), message: `GitHub Gist (conta ${cfg.login || "conectada"}) — sincronizado entre os aparelhos conectados` });
     this.startGistPolling();
     this.lastEmitted = JSON.stringify(m.data);
@@ -390,7 +414,7 @@ export class Store {
   disconnectGist(current: AppData) {
     writeGistCfg(null);
     clearInterval(this.gistPoll);
-    this.gist = null; this.gistPending = [];
+    this.gist = null; this.gistPending = []; this.persistPending();
     writeLocal(dataToDocs(current));
     this.set({ mode: "local", save: "saved", message: "Desconectado do GitHub. Os dados ficam só neste navegador." });
   }
@@ -416,10 +440,12 @@ export class Store {
           await gistWrite(this.gist, out);
           this.gistData = next;
           writeGistCache(out);
+          this.persistPending();
           this.set({ save: "saved", verified: true, lastSavedAt: new Date().toISOString(), lastSyncAt: new Date().toISOString() });
           this.emit(applyChanges(next, this.gistPending));
         } catch (e: any) {
           this.gistPending.unshift(...changes);
+          this.persistPending();
           throw e;
         }
       }
@@ -461,6 +487,7 @@ export class Store {
     if (this.status.mode === "gist") {
       if (!changes.length) return;
       this.gistPending.push(...changes);
+      this.persistPending();
       writeGistCache(makeBackup(full));
       this.set({ save: "saving" });
       this.scheduleGistFlush();

@@ -28,4 +28,5 @@ writeFileSync("index.html", html);
 
 // 4) Regras dos lembretes de pagamento → mesma lógica para a rotina do servidor (sem tela e sem rede)
 writeFileSync("server/lembretes-whatsapp/src/core.mjs", "// GERADO por build.mjs a partir de src/hub/17-lembretes-core.js — não edite aqui.\n" + read("17-lembretes-core.js") + "\nexport default LB;\n");
+writeFileSync("server/criohub-api/src/ios.mjs", "// GERADO por build.mjs a partir de src/hub/19-ios-core.js — não edite aqui.\n" + read("19-ios-core.js") + "\nexport default IOS;\n");
 console.log(`index.html gerado (${(html.length / 1024).toFixed(0)} KB)`);

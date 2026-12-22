@@ -17,7 +17,9 @@ function defaults(){
       company:{legal:'',trade:'Criô',logo:null,doc:'',address:'',phone:'',email:'',about:'',site:'',insta:''},
       notif:{events:true,tasks:true,deadlines:true,payments:true,receipts:true,due:true,renewals:true,invoices:true,proposals:true,lead:30},
       work:{days:[1,2,3,4,5],start:'08:00',end:'18:00',goalDay:8,goalWeek:40,breakMin:60,pomo:{focus:25,brk:5,long:15,every:4}},
-      costs:{fixed:null,target:null}},
+      costs:{fixed:null,target:null},
+      server:{url:''},trello:{boardId:''},
+      iosReminders:{enabled:false,lists:['Criô HUB'],defaultList:'Criô HUB',exportHub:true}},
     layout:{home:[{id:'agenda',span:8,on:true},{id:'timer',span:4,on:true},{id:'tasks',span:5,on:true},{id:'notes',span:7,on:true},{id:'fin',span:12,on:true},{id:'prod',span:6,on:true},{id:'deadlines',span:6,on:true}]},
     notes:[],tasks:[],
     clients:SEED_CLIENTS.map(n=>blankClient(n,{free:FREE_SEED.includes(n)})),
@@ -47,7 +49,7 @@ function deepFill(def,cur){if(!cur||typeof cur!=='object'||Array.isArray(cur))re
 let lsTimer=null;
 function persistLocal(){clearTimeout(lsTimer);lsTimer=setTimeout(()=>{if(!lsSet(LS,JSON.stringify({data:S,ts:TS})))setSync('warn','Armazenamento local indisponível')},250)}
 const SYNC={db:null,uid:null,state:'local',queue:{},busy:{},dirty:{},pend:{},ready:false};
-function save(...keys){const now=Date.now();for(const k of keys){TS[k]=now;queueRemote(k)}persistLocal();flash()}
+function save(...keys){const now=Date.now();for(const k of keys){TS[k]=now;queueRemote(k)}persistLocal();flash();if(typeof gsTouched==='function')gsTouched()}
 function queueRemote(k){if(!SYNC.db||!SYNC.uid)return;SYNC.pend[k]=true;clearTimeout(SYNC.queue[k]);SYNC.queue[k]=setTimeout(()=>pushKey(k),900);setSync('busy')}
 async function pushKey(k){
   if(SYNC.busy[k]){SYNC.dirty[k]=true;return}
@@ -60,8 +62,8 @@ async function pushKey(k){
   SYNC.busy[k]=false;if(SYNC.dirty[k]){SYNC.dirty[k]=false;pushKey(k)}else SYNC.pend[k]=false;
 }
 function setSync(st,msg){SYNC.state=st;SYNC.msg=msg||'';const el=$('#sync');if(!el)return;
-  const map={ok:['ok','Sincronizado'],busy:['','Salvando…'],warn:['warn',msg||'Atenção'],local:['warn','Salvo neste navegador'],wait:['','Conectando…']};
-  const [c,t]=map[st]||map.local;el.className='sync '+c;el.innerHTML='<i></i><span>'+esc(t)+'</span>';el.title=msg||t}
+  const gist=typeof GS!=='undefined'&&GS.on;const map={ok:['ok',gist?'Salvo e sincronizado':'Sincronizado'],busy:['',gist?'Sincronizando…':'Salvando…'],warn:['warn',msg||'Atenção'],offline:['warn','Sem internet · pendente'],local:['warn','Salvo neste navegador'],wait:['','Conectando…']};
+  const [c,t]=map[st]||map.local;el.className='sync '+c;el.innerHTML='<i></i><span>'+esc(t)+'</span>';el.title=msg||t;el.dataset.a='settingsAt';el.dataset.sec='dados';el.style.cursor='pointer'}
 async function initRemote(){
   if(!window.claude||!window.claude.use){setSync('local');return}
   setSync('wait');

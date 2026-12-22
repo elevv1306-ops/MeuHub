@@ -15,13 +15,15 @@ export function Button({ variant = "default", size, icon, children, className, .
 
 export function Modal({ title, subtitle, onClose, children, footer, width = 560, icon }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number; icon?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // onClose muda a cada atualização dos dados; guardado numa ref, o foco não pula para o 1º campo enquanto se edita.
+  const closeRef = useRef(onClose); closeRef.current = onClose;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", k);
     const first = ref.current?.querySelector<HTMLElement>("input:not([type=hidden]),select,textarea");
     first?.focus();
     return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, []);
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" style={{ maxWidth: width }} ref={ref} role="dialog" aria-modal="true" aria-label={title}>
@@ -86,7 +88,8 @@ export function StatusBadge({ item }: { item: Item }) {
   const st = dueState(item, today);
   const inc = item.type === "income";
   if (st === "paid") return <span className="badge badge-ok">{inc ? "Recebido" : "Pago"}</span>;
-  if (item.isCredit) return <span className={cls("badge", st === "overdue" ? "badge-danger" : "badge-muted")}>Na fatura</span>;
+  // Compra no cartão ainda não paga: o pagamento é a fatura, então ela não vira "atrasada" sozinha.
+  if (item.isCredit) return <span className="badge badge-info">Na fatura</span>;
   if (st === "overdue") return <span className="badge badge-danger">Atrasado</span>;
   if (st === "soon") return <span className="badge badge-warn">Vence em breve</span>;
   return <span className="badge badge-muted">{inc ? "A receber" : "Pendente"}</span>;

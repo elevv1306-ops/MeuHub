@@ -16,14 +16,14 @@ function occurrences(a,b){const out=[];
   for(const it of finDueItems(a,b)){const inc=it.type==='income';const cl=inc?clientForFin(it.origin,it.source==='rec'?it.refId:null):null;
     out.push({id:it.key,src:'fin',title:(inc?'Receber · ':'Pagar · ')+it.description+' · '+fmtC(it.amountCents),date:it.date,allDay:true,start:'',end:'',cat:inc?'rcv':'pay',clientId:cl?cl.id:'',color:catOf(inc?'rcv':'pay').color,paid:it.status==='paid',late:finState(it)==='late'})}
   return out}
-const CAL={view:'month',cur:null,client:'',hide:[]};
+const CAL={view:null,cur:null,client:'',hide:[]};
 const calFilter=o=>(!CAL.client||o.clientId===CAL.client)&&!CAL.hide.includes(o.cat);
-PAGES.calendario={render(){const cur=CAL.cur||(CAL.cur=today());
+PAGES.calendario={render(){const cur=CAL.cur||(CAL.cur=today());if(!CAL.view)CAL.view=lyTabsOn('calendario',null).some(t=>t.id==='month')?'month':lyFirstTab('calendario');
   const title=CAL.view==='month'?`${MES[+cur.slice(5,7)-1]} ${cur.slice(0,4)}`:CAL.view==='week'?(()=>{const ws=weekStart(cur),we=addDays(ws,6);return `${+ws.slice(8)} ${MESC[+ws.slice(5,7)-1]} – ${+we.slice(8)} ${MESC[+we.slice(5,7)-1]} ${we.slice(0,4)}`})():`${DSL[dow(cur)]}, ${fmtDL(cur)}`;
   return phead(`${ic('cal','sm')}<span>Compromissos da agência</span>`,`<span style="text-transform:capitalize">${title}</span>`,
-   `<div class="row" style="gap:4px"><button class="btn icon-only" data-a="calNav" data-d="-1" aria-label="Anterior">${ic('cl')}</button><button class="btn" data-a="calToday">Hoje</button><button class="btn icon-only" data-a="calNav" data-d="1" aria-label="Próximo">${ic('cr')}</button></div><span class="seg">${[['month','Mês'],['week','Semana'],['day','Dia']].map(([v,l])=>`<button class="${CAL.view===v?'on':''}" data-a="calView" data-v="${v}">${l}</button>`).join('')}</span><button class="btn pri" data-a="evNew">${ic('plus','sm')}Novo evento</button>`)
-  +`<div class="cal-wrap"><aside class="cal-side card">${calSide(cur)}</aside><div class="cal-main card flat">${CAL.view==='month'?monthHTML(cur):CAL.view==='week'?weekHTML(cur,7):weekHTML(cur,1)}</div></div>`},
- mount(){calDnd()}};
+   `<div class="row" style="gap:4px"><button class="btn icon-only" data-a="calNav" data-d="-1" aria-label="Anterior">${ic('cl')}</button><button class="btn" data-a="calToday">Hoje</button><button class="btn icon-only" data-a="calNav" data-d="1" aria-label="Próximo">${ic('cr')}</button></div><span class="seg">${lyTabsOn('calendario',CAL.view).map(t=>`<button class="${CAL.view===t.id?'on':''}" data-a="calView" data-v="${t.id}">${t.label}</button>`).join('')}</span>${LY.edit==='calendario'?'':`<button class="btn pri" data-a="evNew">${ic('plus','sm')}Novo evento</button>`}${lyBtn('calendario')}`)
+  +lyGrid('calendario',{side:()=>`<aside class="cal-side card">${calSide(cur)}</aside>`,main:()=>`<div class="cal-main card flat">${CAL.view==='month'?monthHTML(cur):CAL.view==='week'?weekHTML(cur,7):weekHTML(cur,1)}</div>`},'cal-ly')},
+ mount(){if(LY.edit!=='calendario')calDnd()}};
 function calSide(cur){const y=+cur.slice(0,4),m=+cur.slice(5,7),first=`${y}-${pad(m)}-01`,start=weekStart(first),td=today();const busy=new Set(occurrences(start,addDays(start,41)).filter(calFilter).map(o=>o.date));
   return `<div class="mini-cal"><div class="row between" style="margin-bottom:8px"><b style="text-transform:capitalize">${MES[m-1]}</b><span class="row" style="gap:2px"><button class="btn xs ghost icon-only" data-a="calMini" data-d="-1">${ic('cl','sm')}</button><button class="btn xs ghost icon-only" data-a="calMini" data-d="1">${ic('cr','sm')}</button></span></div>
   <div class="mc-grid">${['S','T','Q','Q','S','S','D'].map(d=>`<span class="mc-h">${d}</span>`).join('')}${[...Array(42)].map((_,i)=>{const d=addDays(start,i);return `<button class="mc-d ${d.slice(5,7)!==pad(m)?'out':''} ${d===td?'today':''} ${d===cur?'on':''}" data-a="calPick" data-d="${d}">${+d.slice(8)}${busy.has(d)?'<i></i>':''}</button>`}).join('')}</div></div>

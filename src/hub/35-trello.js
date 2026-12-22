@@ -8,8 +8,15 @@ const TR_LS='criohub:trello',TR_BOARD_LS='criohub:trello:board',TR_CACHE_LS='cri
 const TR={cfg:null,boards:null,board:null,sync:{state:'idle',at:0,err:''},lastAct:'',busy:null,imgs:new Map(),imgQ:[],imgRun:0,authMode:'header',drag:null,poll:null};
 function trCfg(){if(!TR.cfg){try{TR.cfg=JSON.parse(lsGet(TR_LS)||'null')||{}}catch(e){TR.cfg={}}}return TR.cfg}
 function trSaveCfg(p){TR.cfg={...trCfg(),...p};for(const k in TR.cfg)if(TR.cfg[k]==null)delete TR.cfg[k];lsSet(TR_LS,JSON.stringify(TR.cfg))}
-const trOn=()=>{if(TR.demo)return true;const c=trCfg();return !!(c.key&&c.token)};
-const trBoardId=()=>TR.demo?'DEMO':lsGet(TR_BOARD_LS)||'';
+/* Conexão global: com o servidor do Criô HUB configurado, o token do Trello fica lá e vale para todos os aparelhos. */
+const TR_SRV_LS='criohub:trello:srv';
+TR.srv=(()=>{try{const j=JSON.parse(lsGet(TR_SRV_LS)||'null');return j&&j.state==='on'?{state:'on',member:j.member||'',stale:true}:{state:'unknown'}}catch(e){return{state:'unknown'}}})();
+const trSrvOn=()=>TR.srv.state==='on'&&!!srvUrl()&&!!hubTok();
+const trLocalOn=()=>{const c=trCfg();return !!(c.key&&c.token)};
+const trOn=()=>TR.demo||trSrvOn()||trLocalOn();
+/* O quadro escolhido também sincroniza entre aparelhos (fica nas configurações do HUB). */
+const trBoardId=()=>TR.demo?'DEMO':(S.settings.trello&&S.settings.trello.boardId)||lsGet(TR_BOARD_LS)||'';
+function trSetBoard(id){lsSet(TR_BOARD_LS,id);if(!S.settings.trello)S.settings.trello={};if(S.settings.trello.boardId!==id){S.settings.trello.boardId=id;save('settings')}}
 
 /* Retorno da autorização: https://…/#token=…  → guarda e limpa a URL antes de qualquer outra coisa. */
 (function trCatchToken(){const h=location.hash||'';const m=h.match(/^#token=([a-f0-9]{32,128})$/i);
@@ -18,7 +25,7 @@ const trBoardId=()=>TR.demo?'DEMO':lsGet(TR_BOARD_LS)||'';
 
 /* ---------- API ---------- */
 class TrErr extends Error{constructor(msg,status){super(msg);this.status=status}}
-async function trFetch(url,opt={}){const c=trCfg();const u=new URL(url);const auth=`OAuth oauth_consumer_key="${c.key}", oauth_token="${c.token}"`;
+async function trFetch(url,opt={}){if(trSrvOn())return trSrvFetch(url,opt);const c=trCfg();const u=new URL(url);const auth=`OAuth oauth_consumer_key="${c.key}", oauth_token="${c.token}"`;
   const go=mode=>{const uu=new URL(u);const h={...(opt.headers||{})};if(mode==='header')h.Authorization=auth;else{uu.searchParams.set('key',c.key);uu.searchParams.set('token',c.token)}
     return fetch(uu.toString(),{method:opt.method||'GET',headers:h,body:opt.body,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})};
   let res;try{res=await go(TR.authMode)}catch(e){ // falha de rede/CORS com o cabeçalho → tenta o modo de parâmetros (também HTTPS, direto para a API)
@@ -43,6 +50,28 @@ function trNormalize(b){const labels={};for(const l of b.labels||[])labels[l.id]
     checklists:(checklists[c.id]||[]).sort((a,b)=>a.pos-b.pos)}));
   return{id:b.id,name:b.name,url:b.url,shortLink:b.shortLink,act:b.dateLastActivity,bg:b.prefs&&(b.prefs.backgroundColor||b.prefs.backgroundBottomColor)||null,labels,lists,cards,at:Date.now()}}
 
+/** Mesma chamada, mas pelo servidor do Criô HUB: o navegador nunca vê o token do Trello. */
+async function trSrvFetch(url,opt={}){const u=new URL(url.replace(/^https:\/\/trello\.com\/1\//,'https://api.trello.com/1/'));u.searchParams.delete('key');u.searchParams.delete('token');
+  let res;try{res=await srvFetch('/trello'+u.pathname+u.search,{method:opt.method||'GET',raw:opt.body})}catch(e){throw new TrErr(e.message||'Sem conexão com o servidor do Criô HUB',0)}
+  if(res.status===403)throw new TrErr('O servidor do Criô HUB recusou este aparelho (confira o GitHub conectado)',403);
+  if(res.status===409){TR.srv={state:'off'};lsSet(TR_SRV_LS,'null');throw new TrErr('O Trello foi desconectado no servidor',401)}
+  if(res.status===401)throw new TrErr('Autorização do Trello inválida ou revogada',401);
+  if(res.status===429)throw new TrErr('Muitas requisições ao Trello — tentando de novo em instantes',429);
+  if(!res.ok)throw new TrErr('O Trello respondeu com erro '+res.status,res.status);return res}
+async function trSrvCheck(){if(!srvUrl()||!hubTok()){TR.srv={state:'off'};return TR.srv}
+  try{const r=await srvFetch('/trello/status');if(!r.ok)throw new Error(r.status===403?'Servidor recusou este aparelho':'Servidor respondeu '+r.status);const j=await r.json();
+    const was=TR.srv.state;TR.srv=j.connected?{state:'on',member:j.member||'',at:j.at}:{state:'off'};lsSet(TR_SRV_LS,JSON.stringify(TR.srv.state==='on'?{state:'on',member:TR.srv.member}:null));
+    if(was!==TR.srv.state){if(CV.auto)CV.view=null;if(route().page==='conteudos'||route().page==='ajustes')render()}}
+  catch(e){if(TR.srv.state!=='on'||!TR.srv.stale)TR.srv={state:'error',err:e.message};else TR.srv.err=e.message}
+  return TR.srv}
+/** Leva a conexão para o servidor (uma vez) e esquece o token neste navegador. */
+async function trSrvAdopt(key,token,quiet){try{const r=await srvFetch('/trello/connect',{method:'POST',body:{key,token}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Servidor respondeu '+r.status));
+    trSaveCfg({token:null,member:j.member||null});TR.srv={state:'on',member:j.member||''};lsSet(TR_SRV_LS,JSON.stringify(TR.srv));TR.authError=false;await trLoadBoards();if(!quiet)toast('Trello conectado em todos os aparelhos');return true}
+  catch(e){toast('Não foi possível guardar a conexão no servidor: '+e.message,'err');return false}finally{if(route().page==='ajustes')render()}}
+ACT.trSrvMove=async()=>{const c=trCfg();if(!c.key||!c.token){toast('Conecte o Trello primeiro.','err');return}await trSrvAdopt(c.key,c.token)};
+ACT.trSrvDisconnect=async()=>{if(!await confirmDlg('Desconectar o Trello em todos os aparelhos?','O servidor do Criô HUB apaga o token do Trello. <b>O computador, o notebook e o iPhone param de mostrar e de enviar alterações ao Trello</b> até você conectar de novo. Nada é apagado no Trello — quadros, listas e cartões continuam como estão.',{ok:'Desconectar em todos',danger:true}))return;
+  try{const r=await srvFetch('/trello/disconnect',{method:'POST'});if(!r.ok)throw new Error('Servidor respondeu '+r.status);TR.srv={state:'off'};lsSet(TR_SRV_LS,'null');TR.boards=null;TR.board=null;TR.sync={state:'idle',at:0,err:''};toast('Trello desconectado em todos os aparelhos')}
+  catch(e){toast('Não foi possível desconectar: '+e.message,'err')}render()};
 /* ---------- Sincronização (leitura) ---------- */
 function trStatusText(){const s=TR.sync;if(!trOn())return'Trello não conectado';if(!trBoardId())return'Escolha um quadro';
   if(s.state==='syncing')return'Sincronizando…';if(s.state==='error')return'Trello indisponível'+(TR.board?' · dados de '+trWhen(TR.board.at):'');
@@ -56,7 +85,7 @@ async function trSync({quick=false,silent=false}={}){const id=trBoardId();if(!tr
     try{if(quick&&TR.board&&TR.board.id===id){const h=await trApi('/boards/'+id,{params:{fields:'dateLastActivity'}});if(h.dateLastActivity===TR.board.act){TR.board.at=Date.now();TR.sync={state:'ok',at:Date.now(),err:''};trPaintStatus();return TR.board}}
       const b=await trFetchBoard(id);const changed=!TR.board||TR.board.id!==b.id||TR.board.act!==b.act||JSON.stringify(TR.board.cards)!==JSON.stringify(b.cards)||JSON.stringify(TR.board.lists)!==JSON.stringify(b.lists);
       const wasErr=prevState==='error';TR.board=b;trStoreCache(b);TR.sync={state:'ok',at:Date.now(),err:''};if(changed||wasErr)trRepaint();else trPaintStatus();return b}
-    catch(e){const wasErr=prevState==='error';TR.sync={state:'error',at:Date.now(),err:e.message||'Erro'};if(e.status===401){trSaveCfg({token:null});toast('A autorização do Trello expirou ou foi revogada. Conecte de novo em Configurações › Integrações.','err')}if(!TR.board||!wasErr)trRepaint();else trPaintStatus();throw e}
+    catch(e){const wasErr=prevState==='error';TR.sync={state:'error',at:Date.now(),err:e.message||'Erro'};if(e.status===401&&!trSrvOn()){trSaveCfg({token:null});toast('A autorização do Trello expirou ou foi revogada. Conecte de novo em Configurações › Integrações.','err')}if(!TR.board||!wasErr)trRepaint();else trPaintStatus();throw e}
     finally{TR.busy=null}})();
   return TR.busy.catch(()=>null)}
 function trEnsureBoard(){const id=trBoardId();if(!id)return;if(!TR.board||TR.board.id!==id){TR.board=trLoadCache(id);}}
@@ -118,7 +147,7 @@ function trBoardHTML(){const b=TR.board;if(!b)return '';
   return `<div class="tr-board" id="tr-board">${b.lists.map(l=>{const cards=b.cards.filter(c=>c.idList===l.id);
    return `<section class="tr-list" data-tlist="${l.id}"><header class="tr-lhead"><b title="${esc(l.name)}">${esc(l.name)}</b><span class="kcount">${cards.length}</span></header><div class="tr-cards" data-tdrop="${l.id}">${cards.map(trCardHTML).join('')}</div></section>`}).join('')}</div>`}
 function trViewHTML(){const c=trCfg();
-  if(!TR.demo&&(!c.key||!c.token))return `<div class="card">${empty('trello','Trello não conectado','Conecte sua conta em Configurações › Integrações › Trello para ver aqui os seus quadros, com listas, capas e etiquetas.',`<div class="row wrap" style="gap:8px;justify-content:center"><button class="btn pri" data-a="settingsAt" data-sec="integracoes">${ic('link','sm')}Conectar o Trello</button><button class="btn" data-a="trDemo">${ic('eye','sm')}Ver demonstração</button></div>`)}</div>`;
+  if(!trOn())return `<div class="card">${empty('trello','Trello não conectado','Conecte sua conta em Configurações › Integrações › Trello para ver aqui os seus quadros, com listas, capas e etiquetas.',`<div class="row wrap" style="gap:8px;justify-content:center"><button class="btn pri" data-a="settingsAt" data-sec="integracoes">${ic('link','sm')}Conectar o Trello</button><button class="btn" data-a="trDemo">${ic('eye','sm')}Ver demonstração</button></div>`)}</div>`;
   trEnsureBoard();
   const opts=(TR.boards||[]).map(b=>`<option value="${b.id}" ${b.id===trBoardId()?'selected':''}>${esc(b.name)}</option>`).join('');
   const bar=`<div class="toolbar tr-bar"><select class="in" style="width:auto;min-width:220px;height:38px" data-c="trBoard" aria-label="Quadro do Trello">${trBoardId()?'':'<option value="">Escolha um quadro…</option>'}${opts||(TR.board?`<option value="${TR.board.id}" selected>${esc(TR.board.name)}</option>`:'')}</select>
@@ -137,8 +166,8 @@ function trMount(){trHydrateImgs($('#cview')||document);trDnd();trStartPolling()
   if(trOn()&&!TR.boards)trLoadBoards();
   if(trOn()&&trBoardId()&&Date.now()-(TR.sync.at||0)>15000&&!TR.busy)trSync({quick:!!TR.board})}
 async function trLoadBoards(){try{TR.boards=await trApi('/members/me/boards',{params:{filter:'open',fields:'name,url,shortLink,dateLastActivity'}});TR.boards.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-  if(!trBoardId()){const def=TR.boards.find(b=>/central de opera/i.test(b.name))||null;if(def)lsSet(TR_BOARD_LS,def.id)}trRepaint()}catch(e){TR.boards=TR.boards||null}}
-CH.trBoard=el=>{if(!el.value)return;lsSet(TR_BOARD_LS,el.value);TR.board=trLoadCache(el.value);TR.sync={state:'idle',at:0,err:''};trRepaint();trSync()};
+  if(!trBoardId()){const def=TR.boards.find(b=>/central de opera/i.test(b.name))||null;if(def)trSetBoard(def.id)}trRepaint()}catch(e){TR.boards=TR.boards||null}}
+CH.trBoard=el=>{if(!el.value)return;trSetBoard(el.value);TR.board=trLoadCache(el.value);TR.sync={state:'idle',at:0,err:''};trRepaint();trSync()};
 ACT.trRefresh=()=>{trSync().then(b=>{if(b)toast('Quadro atualizado');else toast('Não foi possível falar com o Trello agora.','err')})};
 
 /* ---------- Mover cartões (arrastar) — grava no Trello ---------- */
@@ -192,13 +221,19 @@ function trCardModal(c){const b=TR.board,L=b.labels,src=trCoverSrc(c),ro=TR.sync
     catch(e){toast('Não foi possível salvar no Trello: '+e.message,'err')}}}
 
 /* ---------- Configurações › Integrações › Trello ---------- */
-function trSettingsHTML(){const c=trCfg();const on=trOn();const here=/^https?:/.test(location.protocol);
-  const member=c.member;const boards=TR.boards||[];
+function trSettingsHTML(){const c=trCfg();const srv=trSrvOn();const on=srv||trLocalOn();const here=/^https?:/.test(location.protocol);
+  const member=srv?TR.srv.member:c.member;const boards=TR.boards||[];
+  const glob=srv?`<div class="note g" style="margin:10px 0">${ic('cloud','sm')}<span><b>Conexão global ativa.</b> O token do Trello está guardado no servidor do Criô HUB e vale para o computador, o notebook e o iPhone. Este navegador não guarda o token.</span></div>`
+   :!srvUrl()?`<div class="note" style="margin:10px 0">${ic('info','sm')}<span>Hoje a conexão vale só para o aparelho em que foi feita. Para conectar uma vez e usar em todos, configure o <b>Servidor do Criô HUB</b> (gratuito) logo abaixo.</span></div>`
+   :!hubTok()?`<div class="note y" style="margin:10px 0">${ic('alert','sm')}<span>Para usar o servidor neste aparelho, conecte o GitHub em Financeiro › Configurações › Dados (o mesmo token dos outros aparelhos).</span></div>`
+   :TR.srv.state==='error'?`<div class="note y" style="margin:10px 0">${ic('alert','sm')}<span>Servidor do Criô HUB indisponível: ${esc(TR.srv.err||'')}.</span></div>`
+   :trLocalOn()?`<div class="note y" style="margin:10px 0">${ic('info','sm')}<span>Conectado só neste aparelho. Leve esta conexão para o servidor e ela passa a valer em todos os aparelhos.</span><button class="btn xs pri" data-a="trSrvMove">Usar em todos os aparelhos</button></div>`
+   :`<div class="note" style="margin:10px 0">${ic('info','sm')}<span>Servidor configurado: ao conectar abaixo, a autorização vai direto para ele e vale em todos os aparelhos.</span></div>`;
   return `<div class="card integ s12 tr-set"><div class="chead"><h3>${ic('trello','sm')}Trello</h3>${on?`<span class="tag g">Conectado${member?' · '+esc(member):''}</span>`:'<span class="tag">Não conectado</span>'}</div>
-   <p class="muted small">Espelha seus quadros em Conteúdos (listas, capas, etiquetas, checklists) e grava no Trello o que você mover ou editar aqui. A chave e o token ficam só neste navegador — não vão para o código, o GitHub ou backups. Em cada aparelho a conexão é feita uma vez.</p>
+   <p class="muted small">Espelha seus quadros em Conteúdos (listas, capas, etiquetas, checklists) e grava no Trello o que você mover ou editar aqui. O token nunca vai para o código, o GitHub, URLs ou backups.</p>${glob}
    ${on?`<div class="kv"><span>Quadro mostrado em Conteúdos</span><b>${esc((boards.find(b=>b.id===trBoardId())||{}).name||(TR.board&&TR.board.name)||'—')}</b></div>
     <div class="kv"><span>Situação</span><b>${esc(trStatusText())}</b></div>
-    <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sm" data-a="trTest">${ic('refresh','sm')}Testar conexão</button><button class="btn sm ghost danger" data-a="trDisconnect">${ic('x','sm')}Desconectar</button></div>`
+    <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sm" data-a="trTest">${ic('refresh','sm')}Testar conexão</button>${srv?`<button class="btn sm ghost danger" data-a="trSrvDisconnect">${ic('x','sm')}Desconectar em todos os aparelhos</button>`:`<button class="btn sm ghost danger" data-a="trDisconnect">${ic('x','sm')}Desconectar deste aparelho</button>`}</div>`
    :`<ol class="tr-steps small"><li>Abra <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a>, crie (ou abra) um Power-Up e copie a <b>Chave de API</b>. Não use o “Secret”.</li><li>Em “Origens permitidas” da chave, adicione <code>${esc(here?location.origin:'https://elevv1306-ops.github.io')}</code>.</li><li>Cole a chave abaixo e clique em Conectar. O Trello pede sua autorização e volta para cá.</li></ol>
     <div class="row wrap" style="gap:8px"><input class="in" id="tr-key" placeholder="Chave de API do Trello" value="${esc(c.key||'')}" autocomplete="off" spellcheck="false" style="flex:1;min-width:240px"><button class="btn pri" data-a="trConnect">${ic('link','sm')}Conectar</button></div>
     <details style="margin-top:10px"><summary class="muted xs">Não voltou automaticamente? Colar o token manualmente</summary><div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="trConnect" data-manual="1">Gerar token no Trello</button><input class="in" id="tr-token" type="password" placeholder="Cole o token aqui" autocomplete="off" style="flex:1;min-width:200px"><button class="btn sm" data-a="trSaveToken">Salvar token</button></div></details>`}
@@ -212,12 +247,21 @@ ACT.trSaveToken=async()=>{const t=($('#tr-token')||{}).value?.trim();if(!/^[a-z0
 async function trVerify(){try{const me=await trApi('/members/me',{params:{fields:'fullName,username'}});trSaveCfg({member:me.fullName||me.username});TR.authError=false;await trLoadBoards();toast('Trello conectado');}
   catch(e){if(e.status===401)trSaveCfg({token:null});toast('Não foi possível conectar: '+e.message,'err')}
   if(route().page==='ajustes')render()}
-ACT.trTest=async()=>{await trVerify();if(trBoardId())trSync()};
+ACT.trTest=async()=>{if(srvUrl()&&hubTok())await trSrvCheck();await trVerify();if(trBoardId())trSync()};
 ACT.trDisconnect=async()=>{if(!await confirmDlg('Desconectar o Trello deste navegador?','O HUB esquece a chave e o token guardados aqui e para de sincronizar. Nada é apagado no Trello — seus quadros, listas e cartões continuam como estão. Você pode conectar de novo quando quiser.',{ok:'Desconectar',danger:true}))return;
   trSaveCfg({token:null,member:null});TR.boards=null;TR.board=null;TR.sync={state:'idle',at:0,err:''};for(const e of TR.imgs.values())if(e.url&&e.url.startsWith('blob:'))URL.revokeObjectURL(e.url);TR.imgs.clear();
   try{for(const k of Object.keys(localStorage))if(k.startsWith(TR_CACHE_LS))localStorage.removeItem(k)}catch(e){}
   toast('Trello desconectado deste navegador');render()};
-if(TR.justConnected)setTimeout(()=>trVerify(),300);
+// Volta da autorização: com servidor configurado, a conexão vai direto para ele (vale em todos os aparelhos).
+if(TR.justConnected)setTimeout(()=>{const c=trCfg();if(srvUrl()&&hubTok()&&c.key&&c.token)trSrvAdopt(c.key,c.token);else trVerify()},300);
+setTimeout(()=>{if(srvUrl()&&hubTok())trSrvCheck()},1200);
+/* O endereço do servidor pode chegar depois, pela sincronização: confere de novo quando as configurações mudam,
+   ao voltar para o app e a cada 5 minutos. O quadro escolhido antes (só neste aparelho) passa para as configurações. */
+let trSrvLastUrl='';
+function trSrvWatch(){const u=srvUrl();if(!u||!hubTok())return;if(u!==trSrvLastUrl||TR.srv.state==='unknown'||TR.srv.state==='error'){trSrvLastUrl=u;trSrvCheck()}
+  const lb=lsGet(TR_BOARD_LS);if(lb&&!(S.settings.trello&&S.settings.trello.boardId))trSetBoard(lb)}
+setInterval(trSrvWatch,3000);setInterval(()=>{if(srvUrl()&&hubTok()&&!document.hidden)trSrvCheck()},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&srvUrl()&&hubTok())trSrvCheck()});
 
 /* ---------- Demonstração (quadro de exemplo, só em memória; nada vai para o Trello) ---------- */
 function trDemoCover(lines,c1,c2){const cv=document.createElement('canvas');cv.width=600;cv.height=750;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,600,750);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,600,750);
