@@ -66,3 +66,13 @@ Depois de alterar qualquer arquivo em `src/`, rode `npm run build` e faça o com
 A conexão é feita em **Configurações › Integrações › Trello**, com a *chave de API* de um Power-Up seu (trello.com/power-ups/admin) e a sua autorização. A chave e o token ficam só no navegador de cada aparelho — nunca no código, no repositório, nos backups ou na sincronização. O "Secret" do Trello não é usado. Desconectar apenas esquece o token naquele navegador; nada é apagado no Trello.
 
 Nomes internos mantidos por compatibilidade (não aparecem para o usuário): o perfil financeiro `elev`, a chave `elevhub:v1`, a descrição do Gist `ELEV FINANCE — dados (não apagar)` e o identificador dos backups.
+
+## Publicação no Cloudflare Workers
+
+O endereço principal é https://crio.elevv1306.workers.dev/. O Worker `crio` usa a integração Git com este repositório e a branch `main`.
+
+- Diretório raiz: `/`
+- Build: `mkdir -p dist && cp index.html dist/index.html`
+- Deploy: `npx wrangler deploy`
+
+O arquivo `wrangler.jsonc` aponta para `dist/`, que recebe apenas o HTML compilado. Antes de enviar alterações em `src/`, gere e inclua o novo `index.html` no commit. Não inclua backups, tokens ou dados de clientes no repositório. O servidor opcional de integrações em `server/criohub-api` é configurado e publicado separadamente.
