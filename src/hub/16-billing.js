@@ -26,7 +26,7 @@ function billingHTML(c){const F=FIN();
   const recs=finIncomeRecs();const r=finRecFor(c);const sel=c.finRec||'';
   const linkSel=`<select class="in" style="flex:1;min-width:200px;height:36px" data-c="clFinRec" data-id="${c.id}"><option value="" ${sel===''?'selected':''}>Automático (pelo nome do cliente)</option><option value="none" ${sel==='none'?'selected':''}>Sem vínculo</option>${recs.map(x=>`<option value="${esc(x.id)}" ${sel===x.id?'selected':''}>${esc(x.description)} · ${fmtC(F.engine.valueAt(x,curMk()))} · dia ${x.dueDay}</option>`).join('')}</select>`;
   if(!r)return `<div class="fin-link"><div class="row between"><b class="small">${ic('wallet','sm')} Cobrança no Financeiro</b><span class="tag">Sem vínculo</span></div>
-   <p class="muted xs">Este cliente ainda não tem mensalidade no Financeiro. Informe o valor e o dia abaixo e crie a cobrança, ou ligue a uma receita que já existe.</p>
+   <p class="muted xs">Este cliente ainda não tem mensalidade no Financeiro. Para clientes ativos, preencher valor e dia abaixo cria a mensalidade automaticamente. Se já existe uma receita, vincule-a primeiro.</p>
    <div class="row wrap">${linkSel}<button class="btn sm pri" data-a="billCreate" data-id="${c.id}">${ic('plus','sm')}Criar cobrança</button></div></div>`;
   const b=billingSummary(c);const ended=recEnded(r);const cur=curMk();const minM=mkAdd(F.billing.minStop(r.id),1);const fromDef=cur<minM?minM:cur;
   return `<div class="fin-link on"><div class="row between"><b class="small">${ic('wallet','sm')} Cobrança no Financeiro</b>${ended?`<span class="tag y">Encerrada em ${mkLabel(r.endDate.slice(0,7))}</span>`:'<span class="tag g">Ativa · vinculada</span>'}</div>
@@ -98,9 +98,51 @@ function billResumeModal(c,reason=''){return new Promise(res=>{const F=FIN(),r=f
 ACT.billResume=async el=>{const c=client(el.dataset.id);await billResumeModal(c);rerenderClientFin(c)};
 
 /** Mudança de status/cobrança do cliente → pergunta o que fazer com as cobranças. */
-async function billingOnStatus(c,prev){const r=finRecFor(c);if(!FIN()||!r)return;
-  const stops=s=>s==='inativo'||s==='pausado'||s==='potencial';
-  if((stops(c.status)||c.free)&&!recEnded(r))await billStopModal(c,c.free?'cliente sem cobrança':'status '+ST[c.status].l.toLowerCase());
-  else if(c.status==='ativo'&&!c.free&&r.endDate&&(stops(prev)||prev==='free'))await billResumeModal(c,'cliente ativo');}
+// A data inicial é o primeiro vencimento elegível, sem gerar atrasados.
+function billingFloor(){return today()<'2027-01-01'?'2027-01-01':today()}
+function billingDue(mk,day){const [y,m]=mk.split('-').map(Number);return mk+'-'+pad(Math.min(day,dim(y,m)))}
+function firstBillingDate(day,from=billingFloor()){
+  const mk=from.slice(0,7),due=billingDue(mk,day);
+  return due<from?billingDue(mkAdd(mk,1),day):due
+}
+function needsBilling(c){
+  return !!FB()&&c.status==='ativo'&&!c.free&&!c.finRec&&Math.round(c.fee*100)>0&&
+    c.payDay>=1&&c.payDay<=31&&!finRecFor(c)
+}
+function ensureClientBilling(c,from){
+  if(!needsBilling(c))return false;
+  const id=FB().create({clientId:c.id,name:c.name,amountCents:Math.round(c.fee*100),
+    dueDay:+c.payDay,startDate:firstBillingDate(+c.payDay,from||billingFloor()),profile:'elev'});
+  if(!id)return false;
+  c.finRec=id;save('clients');return true
+}
+function stopClientBilling(c){
+  const r=finRecFor(c);if(!r)return !c.finRec||c.finRec==='none';
+  const mk=curMk(),item=FIN().items(mk+'-31').find(i=>i.refId===r.id&&i.occ===mk);
+  const last=item&&(item.status==='paid'||item.date<today())?mk:mkAdd(mk,-1);
+  if(r.endDate&&r.endDate.slice(0,7)<=last)return true;
+  return FB().stop(r.id,last)
+}
+function changeClientBilling(c,patch){
+  if(!FB()){toast('Aguarde o Financeiro carregar e tente novamente.','err');render();return false}
+  const previous={...c},wasActive=c.status==='ativo'&&!c.free;
+  Object.assign(c,patch);
+  const r=finRecFor(c);
+  let ok=true;
+  if(c.status!=='ativo'||c.free)ok=stopClientBilling(c);
+  else if(!wasActive&&r&&r.endDate)ok=FB().resume(r.id,firstBillingDate(r.dueDay).slice(0,7));
+  else if(needsBilling(c))ok=ensureClientBilling(c);
+  if(!ok){Object.assign(c,previous);toast('Confira o vínculo no Financeiro antes de alterar.','err');render();return false}
+  save('clients');render();return true
+}
+ACT.syncClientFees=()=>{
+  if(!FB())return;
+  const pending=S.clients.filter(needsBilling);
+  for(const c of pending)ensureClientBilling(c);
+  const mk=billingFloor().slice(0,7);
+  const ids=new Set(S.clients.filter(c=>c.status==='ativo'&&!c.free).map(c=>finRecFor(c)?.id).filter(Boolean));
+  const items=FIN().items(mk+'-31').filter(i=>i.source==='rec'&&ids.has(i.refId)&&i.occ===mk);
+  render();toast(mkLabel(mk)+' • '+items.length+' mensalidades no Financeiro • '+fmtC(items.reduce((a,i)=>a+i.amountCents,0))+(S.clients.some(needsBilling)?' • Confira os vínculos pendentes.':''))
+};
 
 function rerenderClientFin(c){if(route().page==='cliente'&&$('#ctab')){render()}}

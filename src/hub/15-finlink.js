@@ -10,11 +10,15 @@ function finIncomeRecs(){const F=FIN();return F?Object.values(F.data().recurring
 const recActive=(r,mk=today().slice(0,7))=>!r.endDate||r.endDate.slice(0,7)>=mk;
 /** Receita recorrente do Financeiro ligada ao cliente (ou null). */
 function finRecFor(c){if(!c||c.finRec==='none')return null;const F=FIN();if(!F)return null;const all=F.data().recurring||{};
-  if(c.finRec)return all[c.finRec]&&all[c.finRec].kind==='income'?all[c.finRec]:null;
+  const direct=all[c.finRec];
+  if(direct&&direct.kind==='income'&&(!direct.clientId||direct.clientId===c.id))return direct;
+  const owned=finIncomeRecs().filter(r=>r.clientId===c.id);
+  if(owned.length)return owned.find(r=>!r.endDate)||owned[0];
+  if(c.finRec)return null;
   const n=normName(c.name);if(!n)return null;
   const taken=new Set(S.clients.filter(x=>x!==c&&x.finRec&&x.finRec!=='none').map(x=>x.finRec));
-  const cand=finIncomeRecs().filter(r=>!taken.has(r.id)&&(normName(r.origin)===n||(!r.origin&&normName(r.description).startsWith(n+' '))));
-  cand.sort((a,b)=>(recActive(b)-recActive(a))||String(b.startDate).localeCompare(String(a.startDate)));return cand[0]||null}
+  const cand=finIncomeRecs().filter(r=>!r.clientId&&!taken.has(r.id)&&(normName(r.origin)===n||(!r.origin&&normName(r.description).startsWith(n+' '))));
+  return cand.length===1?cand[0]:null}
 /** Cliente dono de uma receita do Financeiro (pela ligação ou pela origem). */
 function clientForFin(origin,recId){if(recId){const c=S.clients.find(c=>{const r=finRecFor(c);return r&&r.id===recId});if(c)return c}const n=normName(origin);return n?S.clients.find(c=>normName(c.name)===n)||null:null}
 /** Mensalidade contratada (R$) — do Financeiro quando ligado, senão o valor cadastrado no cliente. */
