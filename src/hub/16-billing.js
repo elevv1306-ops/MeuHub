@@ -146,3 +146,34 @@ ACT.syncClientFees=()=>{
 };
 
 function rerenderClientFin(c){if(route().page==='cliente'&&$('#ctab')){render()}}
+
+// Só conciliar a carteira depois de carregar as duas bases. Não reabrir
+// cobranças encerradas, vínculos manuais ou receitas de identificação ambígua.
+function autoLinkClientFees(){
+  const f=FIN(),st=f?.status;
+  if(!FB()||!st||['error','offline','saving'].includes(st.save))return false;
+  if(SYNC.db){
+    if(!SYNC.ready||st.mode!=='cloud'||!st.lastSyncAt)return false;
+  }else if(gsCfg()){
+    if(!GS.on||GS.busy||!GS.lastOk||GS.err||st.mode!=='gist'||!st.verified)return false;
+  }else if(st.mode!=='local')return false;
+  const candidates=S.clients.filter(needsBilling);
+  if(!candidates.length)return true;
+  const recs=finIncomeRecs();
+  let count=0;
+  for(const c of candidates){
+    const n=normName(c.name);
+    if(!n||!c.id||S.clients.some(x=>x!==c&&normName(x.name)===n))continue;
+    if(recs.some(r=>r.clientId===c.id||normName(r.origin)===n||(!r.origin&&normName(r.description).startsWith(n+' '))))continue;
+    if(ensureClientBilling(c))count++;
+  }
+  if(count){softRender();toast(count===1?'1 mensalidade vinculada ao Financeiro':count+' mensalidades vinculadas ao Financeiro')}
+  return true
+}
+function startAutoLink(){
+  let attempts=0;
+  const check=()=>{
+    if(!autoLinkClientFees()&&++attempts<90)setTimeout(check,1000)
+  };
+  check();
+}

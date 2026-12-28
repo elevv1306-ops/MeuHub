@@ -14,5 +14,5 @@ setInterval(checkReminders,30000);setTimeout(checkReminders,4000);
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();softRender()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();checkReminders()}});
 if(window.ElevFinance){window.ElevFinance.onChange(()=>{persistFinLinks();if(route().page!=='financeiro')softRender();renderBell()});window.ElevFinance.init()}
-initRemote().then(()=>{if(migrateBrand())applyTheme();renderTop();if(!SYNC.db)gsStart()});
+initRemote().then(()=>{if(migrateBrand())applyTheme();renderTop();if(!SYNC.db)gsStart();if(window.ElevFinance)window.ElevFinance.init().then(startAutoLink)});
 })();
